@@ -94,9 +94,25 @@ Always set [`--data-dir`](./configuration.md#data-dir). The database is extracte
 Only enable the plugin on an empty database directory. If the database directory has data but there is no completed restore recorded in `<data-dir>/snapshot`, the plugin assumes an interrupted restore, deletes the database, and starts over. Remove the `Snapshot.*` options once the restore is done.
 :::
 
-### Archive presets
+### Restoring with the built-in configuration
 
-The `mainnet_archive` and `gnosis_archive` configurations include the `Snapshot.*` options for the plain archive snapshot, with `Snapshot.Enabled` set to `false`. To restore the snapshot on an empty database directory, add `--Snapshot.Enabled true`:
+The `mainnet_archive` and `gnosis_archive` configurations already include the `Snapshot.*` options for the plain archive snapshot, with [`Snapshot.Enabled`](./configuration.md#snapshot-enabled) set to `false`. To restore that snapshot, set only `Snapshot.Enabled` to `true`:
+
+<Tabs groupId="usage">
+<TabItem value="docker" label="Docker">
+
+```bash
+docker run -d --name nethermind \
+  --mount type=bind,source=/path/to/data,target=/nethermind/data \
+  -p 30303:30303/tcp -p 30303:30303/udp \
+  nethermind/nethermind:latest \
+  --config mainnet_archive \
+  --data-dir /nethermind/data \
+  --Snapshot.Enabled true
+```
+
+</TabItem>
+<TabItem value="cli" label="CLI">
 
 ```bash
 nethermind \
@@ -105,7 +121,12 @@ nethermind \
   --Snapshot.Enabled true
 ```
 
-The preset points to the snapshot that was the newest when the Nethermind version was released. The node replays the blocks after the snapshot head, so an older snapshot takes longer to catch up. To use a newer snapshot, or the proofs snapshot, set all the options from its `latest.json`, as in the [examples](#examples).
+</TabItem>
+</Tabs>
+
+For Gnosis, use `--config gnosis_archive`. Remove `--Snapshot.Enabled true` when the restore is done.
+
+The built-in configuration points to a fixed snapshot, which can be older than the newest one. After the restore, the node replays the blocks after the snapshot head, so an older snapshot takes longer to reach the head. To use the newest snapshot, or a proofs snapshot, set all the options as in the [examples](#examples).
 
 ### Archive + historical proofs
 
