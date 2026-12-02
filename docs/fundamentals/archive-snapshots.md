@@ -91,7 +91,7 @@ Use `--config mainnet_archive` or `--config gnosis_archive`. These configuration
 Always set [`--data-dir`](./configuration.md#data-dir). The database is extracted to `<data-dir>/nethermind_db/mainnet_archive` or `<data-dir>/nethermind_db/gnosis_archive`, and the plugin keeps its progress file in `<data-dir>/snapshot`. Both must be on persistent storage; with Docker, that means a mounted volume.
 
 :::warning Important
-Only enable the plugin on an empty database directory. If the database directory has data but there is no completed restore recorded in `<data-dir>/snapshot`, the plugin assumes an interrupted restore, deletes the database, and starts over. Remove the `Snapshot.*` options once the restore is done.
+Only enable the plugin on an empty database directory. If the database directory already has data, the plugin keeps it and skips the restore. Remove the `Snapshot.*` options once the restore is done.
 :::
 
 ### Restoring with the built-in configuration
@@ -357,7 +357,7 @@ The restore is done when the log shows `Database successfully initialized from s
 - **Disk.** The plugin refuses to start unless the drive holding the database has 1.5 times the download size free (the "Free space to restore" column). The finished database takes the extracted size, and grows from there.
 - **Memory.** Streaming buffers up to (connections + 1) x 64 MiB, so 576 MiB with 8 connections.
 - **Time.** Restore time depends mostly on download bandwidth and disk write speed. In our tests, a streaming restore of the 3.89 TB Mainnet archive + proofs snapshot took about 16.5 hours, and the node then took about 1.5 hours to catch up to the head. Catch-up time grows with the age of the snapshot.
-- **Restarts.** A streaming restore cannot resume across a restart of Nethermind or its container: the partly extracted database is deleted and the download starts over. Dropped connections within a run are resumed automatically. Plan for an uninterrupted run.
+- **Restarts.** A streaming restore cannot resume across a restart of Nethermind or its container. The partly extracted database stays, and the node does not start until you empty the database directory (see [Troubleshooting](#troubleshooting)). Dropped connections within a run are resumed automatically. Plan for an uninterrupted run.
 
 If you cannot guarantee an uninterrupted run, set `Snapshot.Streaming` to `false`. The plugin then downloads the archive to `<data-dir>/snapshot` over a single connection, resumes the download after a restart, verifies the checksum, and extracts it. This needs room for the archive plus 1.5 times its size (2.5 times the download size in total) and is slower.
 
@@ -397,8 +397,8 @@ You can also download, verify, and extract a snapshot yourself, for example to u
 ## Troubleshooting
 
 - **The database cannot be opened.** Check the Nethermind version: the snapshots need 2.1.0 or later.
-- **`Insufficient disk space on '...' to extract the snapshot`.** The drive holding the database needs 1.5 times the download size free. See the table above.
+- **`Insufficient disk space on '...' to extract the snapshot`.** The drive holding the database needs 1.5 times the download size free. See the table above. To sync without the snapshot, set `Snapshot.Enabled` to `false`.
 - **`Snapshot streaming supports only tar-based archives`.** `Snapshot.SnapshotFileName` is still the default `snapshot.zip`. Set it to the snapshot's file name.
-- **The download started over.** Nethermind or its container was restarted during a streaming restore. This is expected; see [Disk and time](#disk-and-time).
-- **`Snapshot checksum verification failed`.** The extracted database is deleted and the node continues without a snapshot, which on an archive configuration means syncing from genesis. Stop the node and check that `Snapshot.Checksum` matches the `.sha256` file of the same snapshot as `Snapshot.DownloadUrl`.
-- **The database was deleted on startup.** The `Snapshot.*` options were still set and `<data-dir>/snapshot` did not record a completed restore, for example because that directory was deleted or the plugin was enabled on a node that already had a database. Remove the `Snapshot.*` options after a restore.
+- **`The database directory ... holds the snapshot extraction marker`.** A streaming restore stopped before it finished, for example because Nethermind or its container was restarted. The node does not start. Make sure no other node uses the directory, then empty the database directory, including the hidden marker file, and restart. To sync from genesis instead, also set `Snapshot.Enabled` to `false`.
+- **`Snapshot checksum verification failed`.** Check that `Snapshot.Checksum` matches the `.sha256` file of the same snapshot as `Snapshot.DownloadUrl`. With streaming, the node stops and keeps the extracted data: empty the database directory, then restart. Without streaming, the plugin deletes the downloaded archive before extraction and the node continues without the snapshot, which on an archive configuration means syncing from genesis: stop the node, fix the checksum, and restart.
+- **The restore was skipped with a warning that the database directory holds content.** The database directory was not empty, so the plugin kept it. To restore the snapshot, empty the directory first.
