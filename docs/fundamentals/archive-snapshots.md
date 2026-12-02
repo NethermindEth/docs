@@ -94,6 +94,19 @@ Always set [`--data-dir`](./configuration.md#data-dir). The database is extracte
 Only enable the plugin on an empty database directory. If the database directory has data but there is no completed restore recorded in `<data-dir>/snapshot`, the plugin assumes an interrupted restore, deletes the database, and starts over. Remove the `Snapshot.*` options once the restore is done.
 :::
 
+### Archive presets
+
+The `mainnet_archive` and `gnosis_archive` configurations include the `Snapshot.*` options for the plain archive snapshot, with `Snapshot.Enabled` set to `false`. To restore the snapshot on an empty database directory, add `--Snapshot.Enabled true`:
+
+```bash
+nethermind \
+  --config mainnet_archive \
+  --data-dir /path/to/data \
+  --Snapshot.Enabled true
+```
+
+The preset points to the snapshot that was the newest when the Nethermind version was released. The node replays the blocks after the snapshot head, so an older snapshot takes longer to catch up. To use a newer snapshot, or the proofs snapshot, set all the options from its `latest.json`, as in the [examples](#examples).
+
 ### Archive + historical proofs
 
 To serve historical proofs from a proofs snapshot, also set:
