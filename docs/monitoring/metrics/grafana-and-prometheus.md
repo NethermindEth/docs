@@ -1,78 +1,93 @@
 ---
 title: Grafana and Prometheus
+description: Expose Nethermind metrics for Prometheus to scrape, and run the metrics-infrastructure stack with Grafana, Alloy and Loki.
 sidebar_position: 0
 ---
 
-This guide will walk you through setting up a local metrics infrastructure using [Grafana](https://grafana.com) and [Prometheus](https://prometheus.io).
+Nethermind publishes [Prometheus](https://prometheus.io) metrics. You can pull them from an HTTP endpoint on the node, or push them to a Prometheus Pushgateway. The pull endpoint is the recommended setup, and it is what the [metrics-infrastructure](https://github.com/NethermindEth/metrics-infrastructure) stack uses. For the list of metrics, see [Metrics](./metrics.md). For .NET runtime counters, see [dotnet-counters](./dotnet-counters.md).
 
-## Step 1: Set up Grafana and Prometheus
+## Expose the metrics endpoint
 
-To simplify the process, we will use the [metrics-infrastructure](https://github.com/NethermindEth/metrics-infrastructure) repository, which contains the necessary configuration files to run Grafana and Prometheus in a Docker container. However, you can also set up Grafana and Prometheus manually the way it fits your specific needs.
+Metrics are off by default. Two options turn on the endpoint:
 
-```bash
-git clone https://github.com/NethermindEth/metrics-infrastructure.git
-```
-
-## Step 2: Run the stack
-
-After cloning the repository, navigate to its root directory and run the containers using Docker Compose as follows:
-
-```bash
-docker compose up
-```
-
-Once the stack is running, you can access the following services:
-
-- **Grafana**: [localhost:3000](http://localhost:3000)\
-  Use `admin` for both the username and password. When asked for a password change, you may skip it. Then, navigate to Dashboards > Nethermind Dashboard.
-- **Prometheus**: [localhost:9090](http://localhost:9090)
-- **Pushgateway**: [localhost:9091](http://localhost:9091)\
-  To specify another endpoint for the Pushgateway, use the [`Metrics.PushGatewayUrl`](../../fundamentals/configuration.md#metrics-pushgatewayurl) configuration option.
-
-## Step 3: Run Nethermind
-
-To enable metrics in Nethermind, set the [`Metrics.Enabled`](../../fundamentals/configuration.md#metrics-enabled) configuration option to `true`. For more options, see the [Metrics](../../fundamentals/configuration.md#metrics) configuration section.
-
-:::tip
-See [Running a node](../../get-started/running-node/running-node.md) for more information on how to run Nethermind.
-:::
-
-Run Nethermind as follows:
+- [`Metrics.Enabled`](../../fundamentals/configuration.md#metrics-enabled) turns on metrics collection.
+- [`Metrics.ExposePort`](../../fundamentals/configuration.md#metrics-exposeport) sets the port of the HTTP endpoint. It has no default. Without it, Nethermind starts no endpoint.
 
 ```bash
 nethermind \
   -c mainnet \
-  --data-dir path/to/data/dir \
-  --metrics-enabled \
-  --metrics-pushgatewayurl http://localhost:9091
+  --data-dir /path/to/data \
+  --Metrics.Enabled true \
+  --Metrics.ExposePort 8008
 ```
 
-Alternatively, you may add the `nethermind` service to the `docker-compose.yml` file in the repository root to run everything altogether:
+Prometheus scrapes `http://<node>:8008/metrics`. A request to `/` on that port redirects to `/metrics`, and the output is cached for 1 second. [`Metrics.ExposeHost`](../../fundamentals/configuration.md#metrics-exposehost) sets the listen address. The default, `+`, listens on all addresses, so firewall the port if the host is reachable from outside.
 
-```yaml title="docker-compose.yml"
-nethermind:
-  image: nethermind/nethermind:latest
-  container_name: nethermind
-  restart: unless-stopped
-  links:
-    - pushgateway
-  depends_on:
-    - pushgateway
-  ports:
-    - 8545:8545
-    - 8551:8551
-    - 30303:30303
-  ulimits:
-    nofile:
-      soft: 1000000
-      hard: 1000000
-  command: -c mainnet --metrics-enabled --metrics-pushgatewayurl http://pushgateway:9091
-  volumes:
-    - ./keystore:/nethermind/keystore
-    - ./logs:/nethermind/logs
-    - ./nethermind_db:/nethermind/nethermind_db
-  networks:
-    - metrics
+A minimal Prometheus scrape configuration:
+
+```yaml title="prometheus.yml"
+scrape_configs:
+  - job_name: nethermind
+    static_configs:
+      - targets: ['localhost:8008']
 ```
 
-In this case, you may want to configure your consensus client similarly.
+With the default `Metrics.InitializeStaticLabels` value of `true`, exported series carry an `Instance` label set from [`Metrics.NodeName`](../../fundamentals/configuration.md#metrics-nodename) (default `Nethermind`; the `mainnet` preset sets `Mainnet`). Give each node a distinct name when one Prometheus scrapes several.
+
+## Run the metrics-infrastructure stack
+
+The [metrics-infrastructure](https://github.com/NethermindEth/metrics-infrastructure) repository has a Docker Compose stack with the Nethermind Grafana dashboard. [Grafana Alloy](https://grafana.com/docs/alloy/latest/) scrapes the node's metrics endpoint and reads its container logs. Prometheus stores the metrics and Loki stores the logs. The stack has no Pushgateway.
+
+| Service    | Port  | Bound to by default |
+| ---------- | ----- | ------------------- |
+| Prometheus | 9090  | 127.0.0.1           |
+| Loki       | 3100  | 127.0.0.1           |
+| Alloy      | 12345 | 127.0.0.1           |
+| Grafana    | 3000  | 127.0.0.1           |
+
+1. Clone the repository:
+
+   ```bash
+   git clone https://github.com/NethermindEth/metrics-infrastructure.git
+   cd metrics-infrastructure
+   ```
+
+2. Optionally change the Grafana admin credentials in `grafana/config.ini`.
+3. Start Nethermind with `--Metrics.Enabled true --Metrics.ExposePort 8008`, as shown above. If Nethermind runs in Docker, also publish the metrics port on the host: add `-p 8008:8008` to `docker run` and append the two options to the Nethermind arguments after the image name. Keep `--init` in the `docker run` command, as in [Installing Nethermind](../../get-started/installing-nethermind.md#docker-container); without it the container can stay a zombie after Nethermind shuts down. Alloy scrapes the port published on the host. The stack maps `host.docker.internal` to the host gateway, so this works on Linux too.
+4. Create the environment file and set `EXECUTION_CONTAINER_NAME` to the name of your Nethermind container:
+
+   ```bash
+   cp env.example .env
+   ```
+
+   If the node is not reachable at `host.docker.internal:8008`, set `NETHERMIND_METRICS_ADDRESS`. If you set `Metrics.NodeName`, set `NODE_NAME` to the same value so the dashboard's **Instance** filter matches both metrics and logs.
+
+5. Start the stack:
+
+   ```bash
+   docker compose up -d
+   ```
+
+6. Open Grafana at [localhost:3000](http://localhost:3000). Metrics are on the Nethermind dashboard, and logs are under **Explore → Loki**.
+
+The dashboard needs Grafana 13.0.0 or later. The repository README covers nodes that run outside Docker or on another host, and how to bind the services to other interfaces.
+
+:::warning
+Log collection mounts `/var/run/docker.sock` into the Alloy container. Access to the Docker socket is effectively root control of the host, so run the stack only on a trusted host. If you do not need container logs, remove that mount from the `alloy` service. Metrics collection does not need it.
+:::
+
+## Pushgateway
+
+The push model is still available. With [`Metrics.Enabled`](../../fundamentals/configuration.md#metrics-enabled) on and [`Metrics.PushGatewayUrl`](../../fundamentals/configuration.md#metrics-pushgatewayurl) set, Nethermind pushes metrics every [`Metrics.IntervalSeconds`](../../fundamentals/configuration.md#metrics-intervalseconds) seconds (default 5). To use basic authentication, set both `Metrics.PushGatewayUsername` and `Metrics.PushGatewayPassword` to non-empty values. The endpoint and the Pushgateway can run at the same time.
+
+```bash
+nethermind \
+  -c mainnet \
+  --data-dir /path/to/data \
+  --Metrics.Enabled true \
+  --Metrics.PushGatewayUrl http://localhost:9091
+```
+
+_Last verified: Nethermind 2.3.0_
+
+<!-- facts: MET-0001, MET-0002, MET-0003, MET-0004, MET-0005, MET-0006, MET-0007, MET-0015, MET-0017, MET-0018, MET-0019, MET-0022, MET-0029, MET-0037, MET-0038, MET-0039, CLI-0532, CLI-0533, CLI-0534, CLI-0539, CLI-0541, CLI-0542, CLI-0543, CLI-0001, OPS-0136, OPS-0072, OPS-0075, OPS-0076, OPS-0077, OPS-0078, OPS-0079, OPS-0080, NEW-W1DevMonitoring-0048, NEW-W1DevMonitoring-0049, NEW-W1DevMonitoring-0050, NEW-W1DevMonitoring-0056, exec:rpc-examples/page-bugs.md -->

@@ -19,10 +19,55 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+        with:
+          # Full history so "Last updated" dates come from each file's last commit
+          fetch-depth: 0
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
       - name: Install dependencies
-        run: npm i
+        run: npm ci
       - name: Build
         run: npm run build
+      - name: Check internal links
+        uses: lycheeverse/lychee-action@v2
+        with:
+          # Offline: every link inside the built site, plus the `.md` twins
+          # listed in llms.txt (remapped to the build output), must resolve.
+          # 404.html is skipped: its generated canonical URL (/404.html/) is
+          # not a page.
+          args: >-
+            --offline
+            --no-progress
+            --root-dir ${{ github.workspace }}/build
+            --index-files index.html
+            --exclude-path 'build/404\.html'
+            --remap 'https://docs\.nethermind\.io/(.*) file://${{ github.workspace }}/build/$1'
+            'build/**/*.html'
+            build/llms.txt
+          fail: true
+          jobSummary: true
+      - name: Check external links
+        uses: lycheeverse/lychee-action@v2
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          # Reported in the job summary; never blocks a publish. Only the
+          # latest version is checked; older versions are frozen snapshots.
+          args: >-
+            --no-progress
+            --scheme https
+            --scheme http
+            --max-concurrency 8
+            --exclude-path 'build/(next|2\.2\.0|2\.1\.0|2\.0\.0|1\.39\.0)/'
+            --exclude '^https?://(localhost|127\.0\.0\.1|0\.0\.0\.0)'
+            --exclude '^https://docs\.nethermind\.io/'
+            'build/**/*.html'
+          fail: false
+          jobSummary: true
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:

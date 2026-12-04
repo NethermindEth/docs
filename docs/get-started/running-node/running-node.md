@@ -1,116 +1,88 @@
 ---
 title: Running a node
 sidebar_position: 0
+description: Start Nethermind on a network preset with either the built-in beacon node or an external consensus client.
 ---
+
+This guide shows how to start Nethermind 2.3.0 on a network.
 
 :::info Before you begin
 
-- Ensure Nethermind is installed according to the [installation guide](../../get-started/installing-nethermind.md).
-- Check out the [security considerations](../../fundamentals/security.md) before using Nethermind for critical operations.
+- [Install Nethermind](../installing-nethermind.md).
+- Read the [security considerations](../../fundamentals/security.md) before you run Nethermind for critical operations.
 
 :::
 
-In addition to the foundational Layer 1 networks, Nethermind supports various Layer 2 networks and sidechains out of the box. Running Nethermind on a supported network is as simple as specifying the respective [configuration file](../../fundamentals/configuration.md#configuration-file) with the [`-c, --config`](../../fundamentals/configuration.md#config) option.
+## Choose a network preset
+
+Nethermind selects a network with a configuration preset. Pass the preset name with `-c` or `--config`:
+
+```bash
+nethermind -c mainnet
+```
+
+Nethermind 2.3.0 ships 92 configuration presets (configuration files, not distinct networks). Presets that end in `_archive`, such as `mainnet_archive`, run an archive node. For the full list, see [Supported networks](supported-networks.md).
+
+If you don't pass `-c`, Nethermind reads the `NETHERMIND_CONFIG` environment variable. If that is unset too, it uses `mainnet`.
 
 :::tip
-We urge you to always [explicitly specify](../../fundamentals/configuration.md#data-dir) Nethermind's data directory outside of the Nethermind installation directory to avoid data loss during upgrades or reinstallation. The data directory must be on a disk with sufficient space and read/write permissions.
+Set `--data-dir` to an absolute path outside the Nethermind installation directory. Nethermind then places its relative database, log, and keystore paths there. See [Data directory](../installing-nethermind.md#data-directory).
 :::
 
-## Ethereum
+## Choose a consensus source
 
-**Supported networks**
+On Ethereum and Gnosis networks, Nethermind needs consensus-layer input. Pick one option:
 
-- [Mainnet](https://ethereum.org/en/developers/docs/networks/#ethereum-mainnet) - configurations: `mainnet` `mainnet_archive`
-- [Hoodi](https://hoodi.ethpandaops.io) (testnet) - configurations: `hoodi` `hoodi_archive`
-- [Sepolia](https://sepolia.ethpandaops.io) (testnet) - configurations: `sepolia` `sepolia_archive`
+- **Built-in beacon node.** Opt-in with `--BeaconChain.Enabled true`. It supports Mainnet, Sepolia, Hoodi, Gnosis, and Chiado. It performs no validator duties.
+- **External consensus client.** Required for validators, and on proof-of-stake networks that the built-in beacon node doesn't support. It connects to Nethermind over the Engine API with a shared JWT secret.
 
-:::tip
-We highly recommend checking out the [Spin up your own Ethereum node](https://ethereum.org/en/developers/docs/nodes-and-clients/run-a-node/) guide by the Ethereum Foundation.
-:::
+For a side-by-side comparison, see [Consensus clients](consensus-clients.md#choose-a-consensus-source).
 
-:::warning Important
-A [consensus client](consensus-clients.md) of your choice must be running before you start Nethermind.
-:::
-
-For instance, to launch the client with the default configuration for the Mainnet and custom data directory, run:
+### Option 1: Built-in beacon node
 
 ```bash
 nethermind \
   -c mainnet \
-  --data-dir path/to/data/dir \
-  --jsonrpc-jwtsecretfile path/to/jwt.hex
+  --data-dir /path/to/data \
+  --BeaconChain.Enabled true
 ```
 
-For more info about configuring the JWT secret, see [Configuring JSON-RPC interface](./consensus-clients.md#configuring-json-rpc-interface).
+When the driver starts, Nethermind logs `Embedded beacon chain driver has been enabled and started`.
 
-For archive (aka full) nodes, Nethermind provides separate configuration files prefixed with `_archive`. Thus, to run Nethermind on the Mainnet as an archive node, simply change `mainnet` to `mainnet_archive` in the above command as follows:
+The built-in beacon node starts from a checkpoint. It trusts the checkpoint source you configure with `BeaconChain.CheckpointStateFile` or `BeaconChain.CheckpointSyncUrl`. If you set neither, it trusts the network's default checkpoint sync provider, for example `https://mainnet.checkpoint.sigp.io` on Mainnet. No independent root is checked unless you also set a weak subjectivity checkpoint. For these settings, see [Built-in beacon node](built-in-beacon-node.md).
+
+### Option 2: External consensus client
+
+```bash
+nethermind \
+  -c mainnet \
+  --data-dir /path/to/data \
+  --JsonRpc.JwtSecretFile /path/to/jwt.hex
+```
+
+Then start your consensus client with the execution endpoint `http://localhost:8551` and the same JWT secret file. For the Engine API port, the JWT secret behaviour, and the client list, see [Consensus clients](consensus-clients.md).
+
+## Run an archive node
+
+To keep historical state, use the `_archive` variant of the preset:
 
 ```bash
 nethermind \
   -c mainnet_archive \
-  --data-dir path/to/data/dir \
-  --jsonrpc-jwtsecretfile path/to/jwt.hex
+  --data-dir /path/to/data \
+  --JsonRpc.JwtSecretFile /path/to/jwt.hex
 ```
 
-Archive nodes are generally more resource-demanding. If you intend to run one, we recommend checking out the [hardware requirements](../system-requirements.md#hardware-requirements).
+The `mainnet_archive` preset sets `Pruning.Mode` to `None` and `FlatDb.HistoryEnabled` to `true`. An archive node keeps historical state from where its sync starts: from genesis when it syncs from genesis, or from the sync pivot when it snap syncs. See [Archive nodes](../../fundamentals/archive-nodes.md).
 
-## Gnosis Chain
+## Other networks
 
-**Supported networks**
+- **Gnosis and Chiado** use the `gnosis` and `chiado` presets. Both serve the Engine API on port 8551, and the built-in beacon node supports both networks.
+- **Energy Web and Volta** use the `energyweb` and `volta` presets. These AuRa presets configure no Engine API, so they run without a consensus client.
+- **L2 networks** such as OP Stack chains and Taiko need an L2 consensus component. See [Layer 2 networks](l2-networks.md).
 
-- [Gnosis](https://docs.gnosischain.com/about/networks/mainnet) - configurations: `gnosis` `gnosis_archive`
-- [Chiado](https://docs.gnosischain.com/about/networks/chiado) (testnet) - configurations: `chiado` `chiado_archive`
+For every preset, see [Supported networks](supported-networks.md).
 
-To run Nethermind on the Gnosis Chain, see the [Gnosis Chain documentation](https://docs.gnosischain.com/node).
+_Last verified: Nethermind 2.3.0_
 
-## OP Stack
-
-**Supported networks**
-
-- Optimism
-  - [OP Mainnet](https://docs.optimism.io/chain/networks#op-mainnet) - configurations: `op-mainnet` `op-mainnet_archive`
-  - [OP Sepolia](https://docs.optimism.io/chain/networks#op-sepolia) (testnet) - configurations: `op-sepolia` `op-sepolia_archive`
-- World Chain
-  - [World Chain Mainnet](https://docs.world.org/world-chain/quick-start/info#world-chain-mainnet) - configurations: `worldchain-mainnet` `worldchain-mainnet_archive`
-  - [World Chain Sepolia](https://docs.world.org/world-chain/quick-start/info#world-chain-sepolia-testnet) (testnet) - configurations: `worldchain-sepolia` `worldchain-sepolia_archive`
-
-To run Nethermind on an OP Stack network, see [Layer 2 networks](l2-networks.md#op-stack).
-
-## Taiko
-
-**Supported networks**
-
-- [Taiko Alethia](https://docs.taiko.xyz/network-reference/rpc-configuration#taiko-alethia) - configurations: `taiko-alethia`
-- [Taiko Hoodi](https://docs.taiko.xyz/network-reference/rpc-configuration#taiko-hoodi) (testnet) - configurations: `taiko-hoodi`
-
-To run Nethermind on Taiko, see [Layer 2 networks](l2-networks.md#taiko).
-
-## Linea
-
-**Supported networks**
-
-- [Linea Mainnet](https://docs.linea.build/get-started/build/network-info) - configurations: `linea-mainnet` `linea-mainnet_archive`
-- [Linea Sepolia](https://docs.linea.build/get-started/build/network-info) (testnet) - configurations: `linea-sepolia` `linea-sepolia_archive`
-
-To run Nethermind on Linea, use the respective network configuration. For instance:
-
-```bash
-nethermind \
-  -c linea-mainnet \
-  --data-dir path/to/data/dir
-```
-
-For more info about running a Linea node, see the [Linea documentation](https://docs.linea.build/get-started/how-to/run-a-node).
-
-## Energy Web Chain
-
-**Supported networks**
-
-- [Energy Web](https://docs-launchpad.energyweb.org/ewc-ecosystem/ewc-guides-and-tutorials/developing-on-the-volta-test-network-and-main-network-energy-web-chain#developing-on-energy-web-main-network) - configurations: `energyweb` `energyweb_archive`
-- [Volta](https://docs-launchpad.energyweb.org/ewc-ecosystem/ewc-guides-and-tutorials/developing-on-the-volta-test-network-and-main-network-energy-web-chain#developing-on-volta-test-network) (testnet) - configurations: `volta` `volta_archive`
-
-:::info
-As the Energy Web Chain is an Aura-based network, running a node does not require a consensus client.
-:::
-
-To run Nethermind on the Energy Web Chain, see the [Energy Web Chain documentation](https://energy-web-foundation.gitbook.io/energy-web/ew-dos-technology-components-2023/trust-layer-energy-web-chain/ewc-guides-and-tutorials/running-a-local-node).
+<!-- facts: NET-0385, NET-0378, OPS-0135, CFG-0526, NEW-W1GetStarted-0009, OPS-0136, BCN-0001, GLANCE-0015, GLANCE-0016, BCN-0086, BCN-0104, BCN-0105, CLI-0035, BCN-0068, BCN-0081, BCN-0099, CLI-0420, OPS-0048, OPS-0130, OPS-0132, NEW-W2Engine-0005, OPS-0177, NET-0031, NET-0075, NEW-W1GetStarted-0007, NET-0047, NET-0323, PLG-0014, RPC-0640, RPC-0644 -->

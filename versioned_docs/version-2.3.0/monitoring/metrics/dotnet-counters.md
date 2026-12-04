@@ -1,30 +1,27 @@
 ---
 title: dotnet-counters
+description: Watch Nethermind metrics and .NET runtime counters live with dotnet-counters by enabling Metrics.CountersEnabled.
 sidebar_position: 1
 ---
 
-This guide will walk you through setting up performance counters using the [dotnet-counters](https://learn.microsoft.com/en-us/dotnet/core/diagnostics/dotnet-counters) performance monitoring tool that observes counters published via the [EventCounters API](https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.tracing.eventcounter).
+[dotnet-counters](https://learn.microsoft.com/en-us/dotnet/core/diagnostics/dotnet-counters) reads live metrics from a running .NET process. With [`Metrics.CountersEnabled`](../../fundamentals/configuration.md#metrics-countersenabled) on, Nethermind publishes its metrics as [`System.Diagnostics.Metrics`](https://learn.microsoft.com/en-us/dotnet/core/diagnostics/compare-metric-apis#systemdiagnosticsmetrics) instruments that dotnet-counters can read.
+
+## How the counters are named
+
+Nethermind creates one meter per metrics class, named after the class's namespace, for example `Nethermind.Blockchain`, `Nethermind.Evm`, `Nethermind.TxPool` or `Nethermind.Synchronization`. An instrument takes the metric's `DataMember` name when one is set, and its C# member name otherwise. For example, `BlockchainHeight` appears as `ethereum_blockchain_height`. Members without a `DataMember` name keep their C# names, with no `nethermind_` prefix.
 
 ## Step 1: Install dotnet-counters
 
-dotnet-counters can be either installed locally or in a Docker container.
-
-### Installing locally
-
-Use the dotnet tool install command as follows:
+Install it as a global .NET tool:
 
 ```bash
 dotnet tool install -g dotnet-counters
 ```
 
-Once installed, you can run the tool from the command line by typing `dotnet-counters`.
-
-### Installing in a Docker container
-
-To install dotnet-counters in a Docker container, create a Dockerfile with the following content:
+To run it in a container next to a containerized node, build an image from the .NET 11 SDK, the same SDK version Nethermind 2.3.0 builds with:
 
 ```docker title="Dockerfile"
-FROM mcr.microsoft.com/dotnet/sdk:10.0
+FROM mcr.microsoft.com/dotnet/sdk:11.0.100-resolute
 
 RUN dotnet tool install -g dotnet-counters
 
@@ -33,34 +30,24 @@ ENV PATH="$PATH:/root/.dotnet/tools"
 ENTRYPOINT ["/bin/bash"]
 ```
 
-Then, build the Docker image:
-
 ```bash
 docker build -t dotnet-counters .
 ```
 
 ## Step 2: Run Nethermind
 
-To enable performance counters in Nethermind, set the [`Metrics.CountersEnabled`](../../fundamentals/configuration.md#metrics-countersenabled) configuration option to `true`. For more options, see the [Metrics](../../fundamentals/configuration.md#metrics) configuration section.
-
-:::tip
-See [Running a node](../../get-started/running-node/running-node.md) for more information on how to run Nethermind.
-:::
-
-### Running locally
-
-Run Nethermind as follows:
+Turn on the counters:
 
 ```bash
 nethermind \
   -c mainnet \
-  --data-dir path/to/data/dir \
-  --metrics-countersenabled
+  --data-dir /path/to/data \
+  --Metrics.CountersEnabled true
 ```
 
-### Running in a Docker container
+`Metrics.CountersEnabled` works on its own. You do not need [`Metrics.Enabled`](../../fundamentals/configuration.md#metrics-enabled) for dotnet-counters.
 
-The easiest way of collecting metrics in a Docker container is to use Docker Compose. Below, we use the Nethermind official Docker image and the `dotnet-counters` image we created earlier:
+In Docker Compose, share the node's PID namespace and its `/tmp` directory with the dotnet-counters container. dotnet-counters talks to the process over a diagnostics socket in `/tmp`:
 
 ```yaml title="docker-compose.yml"
 services:
@@ -71,51 +58,52 @@ services:
     tty: true
     pid: service:nethermind
     volumes:
-      - metrics:/tmp
+      - diagnostics:/tmp
     depends_on:
       - nethermind
 
   nethermind:
-    image: nethermind/nethermind:latest
+    image: nethermind/nethermind:2.3.0
     container_name: nethermind
     restart: unless-stopped
     ports:
       - 8545:8545
       - 8551:8551
       - 30303:30303
-    command: -c mainnet --metrics-countersenabled
+    command: -c mainnet --Metrics.CountersEnabled true
     volumes:
       - ./keystore:/nethermind/keystore
       - ./logs:/nethermind/logs
       - ./nethermind_db:/nethermind/nethermind_db
-      - metrics:/tmp
+      - diagnostics:/tmp
 
 volumes:
-  metrics:
+  diagnostics:
 ```
 
-:::info
-dotnet-counters uses IPC socket communication to monitor the target process. For this, we use the `metrics` volume to share the IPC socket directory with the `nethermind` and `dotnet-counter` services. The `pid` option in the `dotnet-counters` service is used to share the PID namespace with the `nethermind` service. This is necessary for `dotnet-counters` to be able to see the Nethermind process.
+```bash
+docker compose up -d
+docker attach dotnet-counters
+```
+
+## Step 3: Read the counters
+
+Without `--counters`, dotnet-counters shows only `System.Runtime`. Name the Nethermind meters you want:
+
+```bash
+dotnet-counters monitor -n nethermind --counters System.Runtime,Nethermind.Blockchain,Nethermind.TxPool
+```
+
+To save the values to a file instead, use `collect`. The default format is CSV; `--format json` writes JSON:
+
+```bash
+dotnet-counters collect -n nethermind --counters Nethermind.Blockchain --format json -o /tmp/counters.json
+```
+
+:::tip
+Images built from the repository's `Dockerfile.diag` include dotnet-counters, dotnet-dump, dotnet-gcdump and dotnet-trace, plus the JetBrains dotMemory Console and dotTrace command-line tools. See [Building from source](../../developers/building-from-source.md#building-docker-image).
 :::
 
-We can run the above file as follows:
+_Last verified: Nethermind 2.3.0_
 
-```bash
-docker compose up
-```
-
-## Step 3: Collect metrics
-
-Once dotnet-counters is installed and Nethermind is running, we can start collecting the metrics. If you chose to collect metrics in the containers, run the following command in the `dotnet-counters` container:
-
-```bash
-dotnet-counters collect -n nethermind
-```
-
-By default, dotnet-counters stores the collected metrics in the current directory in CSV format. However, you may also store them in JSON format and another directory. For instance:
-
-```bash
-dotnet-counters collect -n nethermind -f json -o /tmp/counters.json
-```
-
-For more info about dotnet-counters, see its [official docs](https://learn.microsoft.com/en-us/dotnet/core/diagnostics/dotnet-counters).
+<!-- facts: MET-0011, MET-0016, MET-0001, CLI-0528, CLI-0001, OPS-0136, OPS-0001, OPS-0012, OPS-0014, OPS-0019, OPS-0021, NEW-W1DevMonitoring-0026, NEW-W1DevMonitoring-0027, NEW-W1DevMonitoring-0028, NEW-W1DevMonitoring-0029, NEW-W1DevMonitoring-0051, NEW-W1DevMonitoring-0054, NEW-W1DevMonitoring-0055 -->

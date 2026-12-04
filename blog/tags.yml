@@ -1,0 +1,15 @@
+performance:
+  label: Performance
+  description: How Nethermind processes blocks and what the public measurements show.
+beacon-node:
+  label: Built-in beacon node
+  description: Running a Nethermind full node with consensus in the same process.
+light-client:
+  label: Light client
+  description: The Nethermind light client, a separate program with its own trust model.
+ai:
+  label: AI
+  description: Using Nethermind with AI assistants through MCP.
+release-2-3-0:
+  label: Nethermind 2.3.0
+  description: Posts about the Nethermind client 2.3.0 release.

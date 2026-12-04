@@ -1,11 +1,14 @@
 ---
 title: web3 namespace
 sidebar_label: web3
-sidebar_position: 15
+sidebar_position: 22
+description: "Reference for the web3 JSON-RPC namespace in Nethermind 2.3.0: methods, parameters, request examples, and response formats."
 ---
 
 import Tabs from "@theme/Tabs";
 import TabItem from "@theme/TabItem";
+
+Request examples show parameter names as placeholders: replace each with its JSON value. See [JSON-RPC recipes](../rpc-recipes.md) for complete requests.
 
 ### web3_clientVersion
 

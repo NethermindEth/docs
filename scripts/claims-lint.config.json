@@ -1,0 +1,84 @@
+{
+  "roots": [
+    "docs",
+    "versioned_docs/version-2.3.0",
+    "src/pages",
+    "blog",
+    "static/skills",
+    "src/components",
+    "src/theme"
+  ],
+  "extensions": [".md", ".mdx", ".tsx", ".jsx", ".ts"],
+  "forbiddenTerms": [
+    {
+      "id": "jit",
+      "pattern": "\\bJIT\\b",
+      "flags": "i",
+      "allowPhrases": ["no EVM JIT", "does not use a JIT"],
+      "message": "\"JIT\" is banned; the only allowed statements are \"no EVM JIT\" and \"does not use a JIT\""
+    },
+    {
+      "id": "superinstruction",
+      "pattern": "superinstruction",
+      "flags": "i"
+    },
+    {
+      "id": "fastest",
+      "pattern": "\\bfastest\\b",
+      "flags": "i",
+      "message": "\"fastest\" is banned"
+    },
+    {
+      "id": "blazing",
+      "pattern": "\\bblazing",
+      "flags": "i"
+    },
+    {
+      "id": "beats",
+      "pattern": "\\bbeats\\b",
+      "flags": "i"
+    },
+    {
+      "id": "evm2",
+      "pattern": "\\bEVM2\\b",
+      "flags": "i"
+    },
+    {
+      "id": "paradigm",
+      "pattern": "\\bParadigm\\b",
+      "flags": ""
+    }
+  ],
+  "competitors": {
+    "pattern": "\\b(reth|geth|go-ethereum|erigon|besu|ethrex|revm|helios|nimbus-el|ethereumjs|silkworm|akula)\\b",
+    "flags": "i",
+    "forbiddenPaths": [
+      "(^|/)performance/",
+      "features",
+      "why-nethermind",
+      "whats-new",
+      "^blog/",
+      "^src/pages/"
+    ],
+    "performanceWords": "\\b(faster|slower|quicker|speed\\w*|throughput|mgas\\w*|ggas\\w*|latenc\\w*|p\\d{2}|benchmark\\w*|outperform\\w*)\\b",
+    "allowedPaths": ["migrating-from-geth", "consensus-clients", "kurtosis"],
+    "allowedPhrases": [
+      "\\bGeth[- ](compatible|style|like)\\b",
+      "\\bgo-ethereum[- ]compatible\\b",
+      "\\bGeth's (native |JavaScript |JS |built-in )?tracers?\\b",
+      "\\bel_type\\b\\W*\\w+"
+    ]
+  },
+  "numbersWithoutSource": {
+    "paths": ["(^|/)performance/", "^blog/"],
+    "pattern": "(?<![\\w.])\\d+(?:[.,]\\d+)*\\s?(?:ms|\u00b5s|[MG]gas/s|GiB/s|TPS|%|x|\u00d7)(?![\\w/])",
+    "flags": "i",
+    "sourcePattern": "\\]\\(|https?://|<a\\s|<Link\\s|facts:\\s*[A-Z][A-Z0-9]*-\\d+"
+  },
+  "attribution": [
+    "Generated with\\s+\\[?(Claude|ChatGPT|GPT|Copilot|Cursor|Codex|Gemini|an? AI\\b)",
+    "Co-Authored-By:\\s*(Claude|ChatGPT|Copilot|Codex|Gemini|Cursor)",
+    "\\bAI agent\\s*\\(",
+    "\\bon behalf of @"
+  ]
+}

@@ -1,0 +1,78 @@
+---
+title: Performance
+description: What Nethermind's public performance numbers measure, where they come from, and what they leave out.
+sidebar_position: 1
+---
+
+import StatTile from '@site/src/components/StatTile';
+
+This section publishes Nethermind's performance only from public sources that anyone can open and re-compute.
+Every number carries its date window, the Nethermind version that produced it, the hardware, the exact boundary of what was timed, a link to the public source and an archived copy of the Nethermind rows behind it.
+
+## What we measure
+
+Two public data sets run by ethPandaOps cover two different questions.
+
+| Question                                           | Source                                                                                              | Boundary                                                                                           | Nethermind version                                                                               |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| How long does the node take to answer a new block? | [ethPandaOps Lab](https://lab.ethpandaops.io/ethereum/execution/timings) execution timings, mainnet | End-to-end `engine_newPayload` response time as the consensus client on the reference node sees it | 2.3.0-preview development builds whose commits are ancestors of the 2.3.0 tag                    |
+| How long does a fresh node take to sync?           | [ethPandaOps syncoor](https://syncoor-data.ethpandaops.io/networks/mainnet/index.json)              | Sync duration that syncoor reports for each successful run                                         | Released versions as reported by the node: 2.0.0 to 2.2.2 on mainnet, 2.3.0 on Sepolia and Hoodi |
+
+The `engine_newPayload` response time is end to end, as the consensus client sees it.
+Since 2.1.0 the normal new-block path answers once the block is executed and its roots are validated, without waiting for the block's own state commit.
+The commit can overlap sending the response, and the measurement does not isolate or subtract that work.
+A block this node has already executed, or a repeated call, can be answered without executing the block again. A request can also wait for its parent to commit, or for an earlier copy of the same block to leave the processing queue.
+[Inside block processing](how-nethermind-is-fast.md) explains what happens on that path.
+
+## Headline numbers
+
+The Lab reference node runs daily development builds, not release tags.
+The two Lab records cover 2026-11-11 to 2026-11-17 (UTC). The two syncoor records are the latest cohorts on mainnet and Sepolia.
+
+<StatTile
+  id="lab-mainnet-2026-11-11-2026-11-17-median"
+  label="engine_newPayload response time, median (mainnet)"
+/>
+
+<StatTile
+  id="lab-mainnet-2026-11-11-2026-11-17-p99"
+  label="engine_newPayload response time, p99 (mainnet)"
+/>
+
+<StatTile id="syncoor-mainnet-2-2-2-median" label="Sync duration, median (mainnet, 2.2.2)" />
+
+<StatTile id="syncoor-sepolia-2-3-0-median" label="Sync duration, median (Sepolia, 2.3.0)" />
+
+Each tile shows the class `independent`: ethPandaOps, not the Nethermind team, runs the measurement.
+
+{/* perf-table {"id":["lab-mainnet-2026-11-11-2026-11-17-median","lab-mainnet-2026-11-11-2026-11-17-p99","syncoor-mainnet-2-2-2-median","syncoor-sepolia-2-3-0-median"]} */}
+
+<details>
+<summary>Data as a table</summary>
+
+| Metric                          | Statistic | Value    | Window (UTC)             | Nethermind                                                               | Network | Hardware                                                                                                                                                                                                     | Boundary                                                                                                                                                                                                                  | Samples | Source                                                                                                                                                                                                                                                                                         |
+| ------------------------------- | --------- | -------- | ------------------------ | ------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| engine_newPayload response time | median    | 14 ms    | 2026-11-11 to 2026-11-17 | Nethermind 2.3.0-preview development builds (ancestors of the 2.3.0 tag) | mainnet | ethPandaOps EIP-7870 reference node, cluster "utility": AMD Ryzen 7 7700 (8 cores/16 threads, up to 5.4 GHz); 64 GB DDR5 5200 MT/s; 2× 954 GB Samsung MZVL21T0HCLR-00B00 NVMe (RAID); Prysm consensus client | End-to-end response time seen by the consensus client. On the normal new-block path the response does not wait for the block's own commit; repeated calls and waits for other commits differ, see the full boundary above | 50316   | [public source](https://cbt-api-mainnet.analytics.production.platform.ethpandaops.io/api/v1/int_engine_new_payload), [archived data](https://docs.nethermind.io/data/performance/sources/engine-2026-11-11-2026-11-17-058874b832e2a0304f98e0dc14e81747312ed0a4d3e97e2b6881666594d6f3d7.csv.gz) |
+| engine_newPayload response time | p99       | 51 ms    | 2026-11-11 to 2026-11-17 | Nethermind 2.3.0-preview development builds (ancestors of the 2.3.0 tag) | mainnet | ethPandaOps EIP-7870 reference node, cluster "utility": AMD Ryzen 7 7700 (8 cores/16 threads, up to 5.4 GHz); 64 GB DDR5 5200 MT/s; 2× 954 GB Samsung MZVL21T0HCLR-00B00 NVMe (RAID); Prysm consensus client | End-to-end response time seen by the consensus client. On the normal new-block path the response does not wait for the block's own commit; repeated calls and waits for other commits differ, see the full boundary above | 50316   | [public source](https://cbt-api-mainnet.analytics.production.platform.ethpandaops.io/api/v1/int_engine_new_payload), [archived data](https://docs.nethermind.io/data/performance/sources/engine-2026-11-11-2026-11-17-058874b832e2a0304f98e0dc14e81747312ed0a4d3e97e2b6881666594d6f3d7.csv.gz) |
+| Sync duration                   | median    | 7372 s   | 2026-10-27 to 2026-11-11 | Nethermind 2.2.2                                                         | mainnet | AMD Ryzen 7 7700 8-Core Processor (68 of 68 runs); 62 GiB RAM reported; machines: Hetzner (68 of 68 runs); storage not reported per run                                                                      | Duration syncoor reports for each successful run                                                                                                                                                                          | 68      | [public source](https://syncoor-data.ethpandaops.io/networks/mainnet/index.json), [archived data](https://docs.nethermind.io/data/performance/sources/syncoor-mainnet-306985b8aff958227a3ca7a112d4964088bc0309d4b3616c478e6c8b15c84c06.json)                                                   |
+| Sync duration                   | median    | 3242.5 s | 2026-12-02 to 2026-12-04 | Nethermind 2.3.0                                                         | sepolia | AMD Ryzen 7 7700 8-Core Processor (10 of 10 runs); 62 GiB RAM reported; mixed machines: Hetzner (9 of 10 runs), ASUS (1 of 10 runs); storage not reported per run                                            | Duration syncoor reports for each successful run                                                                                                                                                                          | 10      | [public source](https://syncoor-data.ethpandaops.io/networks/sepolia/index.json), [archived data](https://docs.nethermind.io/data/performance/sources/syncoor-sepolia-1113e84291c60c876ad4437c324b325f94237e813d86992f69eec2487127d884.json)                                                   |
+
+</details>
+
+{/* /perf-table */}
+
+All records, including p95, maximum, throughput and disk usage, are on the [results](results.mdx) page.
+
+## What we do not measure
+
+- **No comparisons with other execution clients.** This section publishes Nethermind's own absolute numbers only. It contains no ratios, rankings or head-to-head tables.
+- **No release build on the Lab.** The Lab node does not run release tags, so no Lab number belongs to the 2.3.0 release build itself.
+- **No 2.3.0 mainnet sync time yet.** On 2026-12-04 the public syncoor mainnet index was last generated on 2026-11-11 and held no 2.3.0 runs.
+- **No controlled experiments.** Syncoor pairs Nethermind with several consensus clients and does not report the storage it runs on. The 2.3.0 Sepolia and Hoodi runs mix Hetzner and ASUS machines. Run counts per cohort are small.
+- **No private or unpublished benchmarks.** Figures in Nethermind's release notes are measured by the Nethermind team without published hardware or dates, so these pages do not repeat them.
+
+The [methodology](methodology.md) page lists the sources, the populations, the percentile method and how to reproduce every number from the archived files.
+
+_Last verified: Nethermind 2.3.0_
+
+<!-- facts: PERF-0009, PERF-0011, PERF-0037, PERF-0041, PERF-0067, PERF-0071, PERF-0101, BLK-0044, BLK-0046, BLK-0048, NEW-W4Perf-0012, NEW-W4Perf-0001, NEW-W4Perf-0002, NEW-W4Perf-0004, NEW-W4Perf-0006, NEW-W4Perf-0007, NEW-W4Perf-0008, NEW-W4Perf-0009, NEW-W6Blog-0001 -->

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "Nethermind",
+  "description": "Nethermind is an open-source Ethereum execution client written in C# on .NET. Documentation for running a node, configuration, JSON-RPC, monitoring and plugin development.",
+  "folders": ["versioned_docs/version-2.3.0"],
+  "excludeFolders": [
+    "docs",
+    "versioned_docs/version-2.2.0",
+    "versioned_docs/version-2.1.0",
+    "versioned_docs/version-2.0.0",
+    "versioned_docs/version-1.39.0",
+    "src",
+    "static",
+    "scripts",
+    "node_modules"
+  ],
+  "excludeFiles": ["CONTRIBUTING.md"],
+  "rules": [
+    "These docs describe Nethermind 2.3.0. Older releases are documented under /2.2.0/ and earlier, and /next/ is unreleased.",
+    "Configuration options are <Category>.<Key>: CLI --<Category>.<Key> <value>, environment NETHERMIND_<CATEGORY>CONFIG_<KEY>, or a JSON config file.",
+    "The built-in beacon node (--BeaconChain.Enabled true, off by default) is part of the full node. It does not attest or propose and is not a light client.",
+    "Nethermind has no EVM JIT. Do not describe its EVM as JIT-compiled.",
+    "Quote performance numbers only from the Performance section, with date, version, hardware and source link. Do not compare Nethermind with other clients."
+  ]
+}

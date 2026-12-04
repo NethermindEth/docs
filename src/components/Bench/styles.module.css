@@ -1,0 +1,138 @@
+.bench {
+  margin: 1.5rem 0;
+  padding: 1.25rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: var(--ifm-global-radius);
+  background: var(--ifm-background-surface-color);
+  color: var(--ifm-font-color-base);
+}
+
+.title {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.value {
+  margin: 0.5rem 0;
+  font-size: 2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.unit {
+  font-size: 1.25rem;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: minmax(7rem, auto) minmax(0, 1fr);
+  gap: 0.25rem 1rem;
+}
+
+.details dt {
+  font-weight: 700;
+}
+
+.details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--ifm-color-emphasis-500);
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-top: 0.5rem;
+}
+
+.tableScroll {
+  overflow-x: auto;
+  margin-block: 1.5rem;
+}
+
+.tableScroll:focus-visible {
+  outline: 2px solid var(--ifm-font-color-base);
+  outline-offset: 2px;
+}
+
+.table {
+  display: table;
+  width: 100%;
+  margin-bottom: 0;
+}
+
+.table caption {
+  padding-block: 0.5rem;
+  font-weight: 700;
+  text-align: start;
+}
+
+.table th,
+.table td {
+  vertical-align: top;
+}
+
+@media (max-width: 480px) {
+  .details {
+    grid-template-columns: 1fr;
+  }
+
+  .details dd {
+    margin-bottom: 0.5rem;
+  }
+}
+
+.benchTable {
+  margin-block: 1.5rem;
+}
+
+.benchTable .tableScroll {
+  margin-block: 0.75rem 0;
+}
+
+.table th,
+.table td {
+  overflow-wrap: break-word;
+}
+
+.table .links a {
+  white-space: nowrap;
+}
+
+.table tbody th {
+  text-align: start;
+}
+
+.table time,
+.nowrap {
+  white-space: nowrap;
+}
+
+.notes {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.cohort th {
+  font-weight: 400;
+  text-align: start;
+  background: var(--ifm-color-emphasis-100);
+}
+
+.cohortDetail {
+  display: block;
+  margin-top: 0.25rem;
+}
+
+.table .metric {
+  overflow-wrap: anywhere;
+}

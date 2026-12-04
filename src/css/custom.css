@@ -5,22 +5,32 @@
  */
 
 /* You can override the default Infima variables here. */
+/*
+ * Light mode: the brand blue #009cdd is 3.1:1 on white, below WCAG AA (4.5:1)
+ * for body-size text, and primary colours links, the active navbar, sidebar,
+ * TOC and tab items. The same hue at a lower lightness gives 5.3:1 on white
+ * and at least 4.9:1 on the code and admonition backgrounds.
+ * Dark mode keeps #00bff2 (8.0:1 on #1b1b1d, 7.1:1 on #242526).
+ * Admonition links use the admonition foreground colour (10:1 or more).
+ */
 :root {
   --docusaurus-highlighted-code-line-bg: rgba(0 0 0 / 0.05);
-  --ifm-color-primary: #009cdd;
-  --ifm-color-primary-dark: #008cc7;
-  --ifm-color-primary-darker: #0085bc;
-  --ifm-color-primary-darkest: #006d9b;
-  --ifm-color-primary-light: #00acf3;
-  --ifm-color-primary-lighter: #00b3fe;
-  --ifm-color-primary-lightest: #20beff;
+  --ifm-color-primary: #0073a3;
+  --ifm-color-primary-dark: #006793;
+  --ifm-color-primary-darker: #00628b;
+  --ifm-color-primary-darkest: #005072;
+  --ifm-color-primary-light: #007eb3;
+  --ifm-color-primary-lighter: #0084bb;
+  --ifm-color-primary-lightest: #0095d4;
   --ifm-font-family-base: 'DM Sans', sans-serif;
   --ifm-font-family-monospace: 'DM Mono', monospace;
   --ifm-heading-font-family: 'Exo', sans-serif;
 }
 
-/* For readability concerns, you should choose a lighter palette in dark mode. */
-[data-theme='dark'] {
+/* For readability concerns, you should choose a lighter palette in dark mode.
+ * `html[data-theme]` outranks `:root` regardless of order: the minifier can
+ * move the `:root` block after this one. */
+html[data-theme='dark'] {
   --docusaurus-highlighted-code-line-bg: rgba(0 0 0 / 0.2);
   --ifm-color-primary: #00bff2;
   --ifm-color-primary-dark: #00acda;

@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Nethermind public performance results",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["generated", "records"],
+  "properties": {
+    "generated": { "type": "string", "format": "date-time" },
+    "records": { "type": "array", "items": { "$ref": "#/$defs/record" } }
+  },
+  "$defs": {
+    "text": { "type": "string", "minLength": 1, "pattern": "\\S" },
+    "archive": {
+      "type": "string",
+      "pattern": "^/data/performance/sources/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*$"
+    },
+    "window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to"],
+      "properties": {
+        "from": { "type": "string", "format": "date" },
+        "to": { "type": "string", "format": "date" }
+      }
+    },
+    "rank": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "computation", "archived_path"],
+      "properties": {
+        "text": { "$ref": "#/$defs/text" },
+        "computation": { "$ref": "#/$defs/text" },
+        "archived_path": { "$ref": "#/$defs/archive" }
+      }
+    },
+    "record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "metric",
+        "boundary",
+        "statistic",
+        "value",
+        "unit",
+        "window",
+        "nethermind_version",
+        "hardware",
+        "network",
+        "sample_size",
+        "source_url",
+        "archived_path",
+        "class",
+        "notes",
+        "fact_ids"
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+        "metric": { "$ref": "#/$defs/text" },
+        "boundary": { "$ref": "#/$defs/text" },
+        "statistic": {
+          "enum": ["median", "p90", "p95", "p99", "mean", "max", "min", "total", "throughput"]
+        },
+        "value": { "type": "number", "minimum": 0 },
+        "unit": { "$ref": "#/$defs/text" },
+        "window": { "$ref": "#/$defs/window" },
+        "nethermind_version": { "$ref": "#/$defs/text" },
+        "hardware": { "$ref": "#/$defs/text" },
+        "network": { "$ref": "#/$defs/text" },
+        "sample_size": { "type": "integer", "minimum": 1 },
+        "source_url": { "type": "string", "format": "uri", "pattern": "^https://" },
+        "archived_path": { "$ref": "#/$defs/archive" },
+        "class": { "enum": ["independent", "third-party-run", "self-measured"] },
+        "notes": { "type": "string" },
+        "rank": { "$ref": "#/$defs/rank" },
+        "fact_ids": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/text" } }
+      }
+    }
+  }
+}

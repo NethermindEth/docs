@@ -1,97 +1,99 @@
 ---
 title: History pruning
+description: Configure block, receipt, and BAL retention independently of flat-state history, and import or export Era history.
 sidebar_position: 7
 ---
 
-History pruning is a feature set that aims to reduce storage space requirements for a node by removing old historical data. The goal is to remove the requirement from nodes to store all the historical data but ensure the old data is preserved and accessible for anyone who needs it. For details, see [EIP-4444][eip444].
+History pruning controls stored block bodies and receipts. It is separate from [historical state retention](./archive-nodes.md) and from [legacy trie pruning](./state-pruning.md). See [EIP-4444](https://eips.ethereum.org/EIPS/eip-4444) for the history-expiry proposal.
 
-:::info
-On networks that support it, a fresh sync stops downloading bodies and receipts below the ancient barriers, so the node holds history only from that point onwards. To download the entire history instead, set [`Sync.AncientBodiesBarrier`](./configuration.md#sync-ancientbodiesbarrier) and [`Sync.AncientReceiptsBarrier`](./configuration.md#sync-ancientreceiptsbarrier) to `0`.
+## Download boundaries versus deletion
 
-Removing history that is already stored is a separate, opt-in step controlled by [`History.Pruning`](./configuration.md#history-pruning).
-:::
+`Sync.AncientBodiesBarrier` and `Sync.AncientReceiptsBarrier` limit the old bodies and receipts downloaded during initial sync. Setting a barrier alone does not delete history already on disk. With `History.Pruning=UseAncientBarriers`, the bodies barrier also determines the cutoff for deleting stored bodies and receipts.
+
+| Standard preset | Bodies barrier | Receipts barrier |
+| --------------- | -------------: | ---------------: |
+| `mainnet`       |       24600000 |         24600000 |
+| `sepolia`       |        1450409 |          1450409 |
+| `gnosis`        |       25349537 |         25349537 |
+
+To request history from genesis during fast sync, set both barriers to `0` and keep the corresponding downloads enabled. To remove stored history, choose `History.Pruning`.
 
 ## Pruning modes
 
-[`History.Pruning`](./configuration.md#history-pruning) selects how stored historical blocks and receipts are removed as the node runs.
+| `History.Pruning`    | Behavior                                                                                                                                     |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Disabled`           | Default; no block-and-receipt history pruning                                                                                                |
+| `UseAncientBarriers` | With fast sync, prunes below `max(1, min(sync pivot, Sync.AncientBodiesBarrier))`; without fast sync the cutoff is `1`, so nothing is pruned |
+| `Rolling`            | Prunes below `head - (RetentionEpochs + 1) × 32` blocks                                                                                      |
 
-- `Disabled` (default) — nothing already stored is removed.
-- `UseAncientBarriers` — removes stored block bodies and receipts below the lower of the two ancient barriers.
-- `Rolling` — keeps a moving window of the most recent [`History.RetentionEpochs`](./configuration.md#history-retentionepochs) epochs and prunes below it as the head advances. The configured window must be at least the `minHistoryRetentionEpochs` chainspec parameter of the network, and a node that has just synced only starts pruning once its stored history grows past the window.
+For `Rolling`, [`History.RetentionEpochs`](./configuration.md#history-retentionepochs) defaults to the chainspec's minimum: `33024` on Mainnet and `14299` on Sepolia. An explicit value must meet that network minimum.
 
-Pruning publishes the new retention boundary first and reclaims the space below it in the background, in bounded passes that do not block block processing. Disk space returns gradually as the database rewrites its files.
+| Scheduling option               | Default | Meaning                                        |
+| ------------------------------- | ------: | ---------------------------------------------- |
+| `History.PruningInterval`       |     `8` | Epochs between passes                          |
+| `History.PruningTimeoutSeconds` |     `2` | Time budget per pass; `0` disables the timeout |
 
-Pruning never removes the genesis block or anything at or above the sync pivot. Use [`History.PruningInterval`](./configuration.md#history-pruninginterval) and [`History.PruningTimeoutSeconds`](./configuration.md#history-pruningtimeoutseconds) to control how often it runs and how long a single pass may take.
+Review your applications' historical queries before enabling deletion. Retaining historical state does not by itself retain every block body or receipt.
 
-Blocks containing any address in [`FlatDb.HistorySliceAddresses`](./configuration.md#flatdb-historysliceaddresses) retain their receipts and bodies beyond the rolling window, so logs and transactions for those contracts stay answerable; see [Archive nodes](./archive-nodes.md).
+### Block access lists
 
-`eth_getLogs` over a range covering pruned heights returns an error rather than silently returning fewer logs than the range holds, and block queries below the earliest block the node still serves answer with a pruned-history error.
+[`History.BalRetentionEpochs`](./configuration.md#history-balretentionepochs) defaults to the chainspec's BAL-retention minimum, or `14299` epochs when the chainspec omits it. It applies even on archive nodes with history pruning disabled once BALs are enabled. A value below the minimum fails at startup. Set it to `4294967295` to retain all BALs when `History.Pruning=Disabled`. With block-history pruning enabled, BALs for pruned block ranges are deleted regardless of this setting.
 
-`History.Pruning` removes blocks and receipts only. Historical state has its own, independent retention; see [Archive nodes](./archive-nodes.md).
+### Reclaiming block database space
 
-## Era1 format
+[`History.CompactBlocksOnPrune`](./configuration.md#history-compactblocksonprune) defaults to `false`. With `UseAncientBarriers`, it requests a store-wide blocks compaction after pruning reclaims history up to a barrier. It runs once per barrier, then again only after a raised barrier reclaims more history.
 
-The pre-Merge historical data is serviced in [Era1](https://github.com/status-im/nimbus-eth2/blob/stable/docs/e2store.md#era-files) format, which is an archival format initially designed for the consensus layer by Nimbus.
+The option is ignored under `Rolling`, with a warning. Compaction causes heavy I/O, can take hours, and can temporarily need free space close to the size of the retained bodies. Only history reclaimed by 2.3.0 or later arms this compaction.
 
-An Era1 archive can be expressed as follows:
+## Import and export history with Era and EraE
 
+Choose the archive format and provide local directories:
+
+| Task                                      | Era1                         | EraE                          |
+| ----------------------------------------- | ---------------------------- | ----------------------------- |
+| Import                                    | `Era.ImportDirectory`        | `EraE.ImportDirectory`        |
+| Export                                    | `Era.ExportDirectory`        | `EraE.ExportDirectory`        |
+| Select a range                            | `Era.From`, `Era.To`         | `EraE.From`, `EraE.To`        |
+| Supply trusted accumulators               | `Era.TrustedAccumulatorFile` | `EraE.TrustedAccumulatorFile` |
+| Supply beacon roots for post-Merge export | Not applicable               | `EraE.BeaconNodeUrl`          |
+
+### Import
+
+For example, import locally available Era1 files using a configuration file:
+
+```json
+{
+  "Era": {
+    "ImportDirectory": "/srv/ethereum/era1",
+    "TrustedAccumulatorFile": "/srv/ethereum/trusted-accumulators.txt"
+  }
+}
 ```
-era1 := Version | block-tuple* | other-entries* | Accumulator | BlockIndex
-block-tuple :=  CompressedHeader | CompressedBody | CompressedReceipts | TotalDifficulty
-block-index := starting-number | index | index | index ... | count
+
+Use the directory containing your archives and an accumulator file from a source you trust. See [`Era.ImportDirectory`](./configuration.md#era-importdirectory).
+
+### Export
+
+For a post-Merge EraE export, configure an output directory, the block range you need, and a beacon API URL:
+
+```json
+{
+  "EraE": {
+    "ExportDirectory": "/srv/ethereum/erae-export",
+    "From": 20000000,
+    "To": 20001000,
+    "BeaconNodeUrl": "http://127.0.0.1:5052"
+  }
+}
 ```
 
-Block headers, bodies, and receipts are compressed using the [Snappy framing format](https://github.com/google/snappy/blob/main/framing_format.txt). Each file contains a block index for fast lookup and an [epoch accumulator](https://github.com/ethereum/portal-network-specs/blob/master/history/history-network.md#the-historical-hashes-accumulator) for verification. The epoch accumulator can verify the entire archive with accumulators from a trusted source. It also allows a node to download a block header with a Merkle proof, proving it belongs to a particular epoch.
-
-## EraE format
-
-EraE is the archival format used for post-Merge history, as specified in [ere.md](https://github.com/eth-clients/e2store-format-specs/blob/main/formats/ere.md). An EraE file holds up to 8192 blocks and is laid out as follows:
-
-```
-Version | CompressedHeader* | CompressedBody* | CompressedSlimReceipts* | TotalDifficulty* | AccumulatorRoot? | ComponentIndex
-```
-
-Receipts are stored slim, as `rlp([txType, postStateOrStatus, cumulativeGas, logs])` with no bloom filter; readers recompute it from the logs. Exported files use the `.ere` extension and carry the `noproofs` profile suffix, since Nethermind does not write `Proof` entries. The older `.erae` extension is still accepted on import.
-
-The `Era.*` options and `admin_importHistory`/`admin_exportHistory` described below apply to Era1. EraE has its own equivalents:
-
-- Import: [`EraE.ImportDirectory`](./configuration.md#erae-importdirectory), or the `admin_importEraHistory` JSON-RPC method.
-- Export: [`EraE.ExportDirectory`](./configuration.md#erae-exportdirectory), or the `admin_exportEraHistory` JSON-RPC method. Set [`EraE.BeaconNodeUrl`](./configuration.md#erae-beaconnodeurl) to supply beacon block and state roots during post-Merge export.
-- Range and verification: [`EraE.From`](./configuration.md#erae-from), [`EraE.To`](./configuration.md#erae-to), and [`EraE.TrustedAccumulatorFile`](./configuration.md#erae-trustedaccumulatorfile). For export, `EraE.To` set to `0` means the node's current head; for import, it means the last block available in the archive.
+Use an endpoint that serves the beacon data your export needs. Nethermind's [built-in Beacon API](../get-started/running-node/built-in-beacon-node.md) requires explicit enablement.
 
 ### Remote archives
 
-When importing, set [`EraE.RemoteBaseUrl`](./configuration.md#erae-remotebaseurl) to download archive files that are missing from the import directory. You must still provide a local source directory through `EraE.ImportDirectory` or the `admin_importEraHistory` method. Downloaded files are verified against the SHA-256 hashes in the server's `checksums_sha256.txt` manifest and cached in [`EraE.RemoteDownloadDirectory`](./configuration.md#erae-remotedownloaddirectory), which defaults to the import directory.
+For EraE imports, `EraE.RemoteBaseUrl` downloads missing local archive files on demand. Still provide `EraE.ImportDirectory`. `EraE.RemoteDownloadDirectory` selects the cache directory; when unset, it uses the import directory.
 
-## Import
+For runtime operations, see the generated [`admin` reference](../interacting/json-rpc-ns/admin.md) for `admin_importHistory`, `admin_exportHistory`, `admin_importEraHistory`, and `admin_exportEraHistory`.
 
-Nethermind allows importing of a historical block range from a specified location to the database. During import, the block range before the head will be inserted in parallel like old bodies, and after the head will be "suggested" like forward sync. So, it will process a new imported block.
-
-- Import will not complete until the blocks are processed and will pause adding them if the processing queue reaches 2000 blocks.
-- An exception to this is if fast sync is enabled and the head is 0, in which case, it will only insert blocks like old bodies.
-- Accumulator and content are always verified/checksummed.
-
-The data can be imported using the following configuration options on Nethermind startup. Note that this is a blocking operation and puts other activities on hold until it is completed:
-
-- [`Era.ImportDirectory`](./configuration.md#era-importdirectory)
-- [`Era.From`](./configuration.md#era-from) (optional)
-- [`Era.To`](./configuration.md#era-to) (optional)
-- [`Era.TrustedAccumulatorFile`](./configuration.md#era-trustedaccumulatorfile) (optional). If not specified, it trusts the import directory.
-
-If both `Era.From` and `Era.To` are set to 0, it imports all blocks.
-
-Alternatively, the data can be imported using the [`admin_importHistory`](../interacting/json-rpc-ns/admin.md#admin_importhistory) JSON-RPC method. This is a non-blocking operation. However, it can be run only one at a time, making it slower than the configuration option.
-
-## Export
-
-Nethermind allows exporting a block range from the database to a specified location. It can be done using the following configuration options on Nethermind startup. Note that this is a blocking operation and puts other activities on hold until it is completed:
-
-- [`Era.ExportDirectory`](./configuration.md#era-exportdirectory)
-- [`Era.From`](./configuration.md#era-from) (optional)
-- [`Era.To`](./configuration.md#era-to) (optional)
-
-If both `Era.From` and `Era.To` are set to 0, it exports all blocks. It also always creates the `accumulators.txt` and `checksums.txt` files.
-
-Alternatively, the data can be exported using the [`admin_exportHistory`](../interacting/json-rpc-ns/admin.md#admin_exporthistory) JSON-RPC method. This is a non-blocking operation. However, it can be run only one at a time, making it slower than the configuration option.
-
-[eip444]: https://eips.ethereum.org/EIPS/eip-4444
+_Last verified: Nethermind 2.3.0_
+<!-- facts: OPS-0091, OPS-0092, OPS-0093, OPS-0094, OPS-0095, OPS-0096, OPS-0097, OPS-0098, OPS-0099, OPS-0100, OPS-0101, OPS-0102, OPS-0118, OPS-0119, CFG-0452, CFG-0454, BCN-0088, RPC-0037, RPC-0039, RPC-0041, RPC-0043, NEW-W1Fundamentals-0006, NEW-W1Fundamentals-0007, NEW-W1Fundamentals-0021, NEW-W1Fundamentals-0027, NEW-W1Fundamentals-0030, NEW-W1Fundamentals-0032 -->

@@ -1,234 +1,132 @@
 ---
 title: Layer 2 networks
 sidebar_position: 2
+description: Run Nethermind 2.3.0 as the execution client of an OP Stack or Taiko network, and find the L2 presets it ships.
 ---
 
-import Tabs from "@theme/Tabs";
-import TabItem from "@theme/TabItem";
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+Nethermind 2.3.0 ships presets for several Layer 2 (L2) networks. This page shows how to run the OP Stack and Taiko presets. For the full preset list, see [Supported networks](supported-networks.md).
 
 :::info Before you begin
 
-- Running a Layer 2 (L2) node requires access to a Layer (L1) node—either on-premises or an external RPC provider. If you also plan to [run an L1 node with Nethermind](running-node.md#ethereum), note that you will need two Nethermind instances—one for the L1 node and another for the L2 node.
-- If both the L1 and L2 nodes run on the same machine, ensure they use different ports and data directories.
+- An L2 node needs access to a node of its Layer 1 (L1) network, either your own or an RPC provider. If you run the L1 node with Nethermind too, use a separate Nethermind instance for it.
+- If the L1 and L2 instances run on the same machine, give them different ports and data directories.
 
+:::
+
+## L2 presets in 2.3.0
+
+| Family   | Presets                                                                                                                   | Notes                                         |
+| -------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| OP Stack | 50 non-archive presets, including `op-mainnet`, `op-sepolia`, `worldchain-mainnet`, `unichain-mainnet`, and `ink-mainnet` | Use the Optimism plugin                       |
+| Taiko    | `taiko-alethia`, `taiko-hoodi`, `surge-hoodi`                                                                             | Use the Taiko plugin                          |
+| Linea    | `linea-mainnet`, `linea-sepolia`                                                                                          | Clique chainspec; no Engine API in the preset |
+
+Nethermind enables the Optimism plugin when the preset's chainspec uses the Optimism seal engine, and the Taiko plugin when it uses the Taiko seal engine.
+
+:::note Base
+Nethermind has shipped no Base presets since version 1.39.0. Version 1.38.0 was the last to include them.
 :::
 
 ## OP Stack
 
-An [Optimism node](https://docs.optimism.io/builders/node-operators/architecture) consists of two parts: a Rollup node, analogous to a consensus client in Ethereum, paired with an L2 execution client. The official Rollup node is `op-node`, developed and maintained by the Optimism Collective. Alternatively, Nethermind is also bundled with its own Rollup node, developed and maintained by the Nethermind team.
+An OP Stack node has two parts: a rollup node, which plays the role of a consensus client, and an execution client such as Nethermind. You can pair Nethermind with `op-node` or, experimentally, use the rollup node built into Nethermind.
 
-### Running Nethermind with `op-node`
+The OP Stack presets serve the Engine API on port 8551. For example, the `op-mainnet` preset sets `JsonRpc.EnginePort` to `8551` and `Optimism.SequencerUrl` to `https://mainnet-sequencer.optimism.io`.
 
-:::warning Important
-Similar to the L1 node, the L2 instance of Nethermind also requires a [properly configured](consensus-clients.md#configuring-json-rpc-interface) Engine API to communicate to `op-node`.
-
-:::
+### Run Nethermind with op-node
 
 <Tabs groupId="network">
 <TabItem value="op-mainnet" label="OP Mainnet">
 
-:::info Note
-For OP Mainnet, the L1 node must be running on Ethereum Mainnet.
-:::
-
-To run Nethermind on the OP Mainnet, use the following command:
-
 ```bash
 nethermind \
   -c op-mainnet \
-  --data-dir path/to/data/dir \
-  --jsonrpc-jwtsecretfile path/to/jwt.hex
+  --data-dir /path/to/data \
+  --JsonRpc.JwtSecretFile /path/to/jwt.hex
 ```
 
-Below is a sample command to run `op-node` paired with Nethermind, assuming they both are running on the same machine:
-
-```bash
-export L1_RPC_URL=... # The URL of the L1 node RPC interface
-export L1_BEACON_URL=... # The URL of the L1 node Beacon interface
-
-op-node \
-  --l1=$L1_RPC_URL \
-  --l1.rpckind=standard \
-  --l1.beacon=$L1_BEACON_URL \
-  --l2=http://localhost:8551 \
-  --l2.jwt-secret=path/to/jwt.hex \
-  --syncmode=execution-layer \
-  --network=op-mainnet
-```
+The `op-mainnet` preset uses chain ID 10.
 
 </TabItem>
 <TabItem value="op-sepolia" label="OP Sepolia">
 
-:::info Note
-For OP Sepolia, the L1 node must be running on Sepolia.
-:::
-
-To run Nethermind on the OP Sepolia, use the following command:
-
 ```bash
 nethermind \
   -c op-sepolia \
-  --data-dir path/to/data/dir \
-  --jsonrpc-jwtsecretfile path/to/jwt.hex
+  --data-dir /path/to/data \
+  --JsonRpc.JwtSecretFile /path/to/jwt.hex
 ```
 
-Below is a sample command to run `op-node` paired with Nethermind, assuming they both are running on the same machine:
-
-```bash
-export L1_RPC_URL=... # The URL of the L1 node RPC interface
-export L1_BEACON_URL=... # The URL of the L1 node Beacon interface
-
-op-node \
-  --l1=$L1_RPC_URL \
-  --l1.rpckind=standard \
-  --l1.beacon=$L1_BEACON_URL \
-  --l2=http://localhost:8551 \
-  --l2.jwt-secret=path/to/jwt.hex \
-  --syncmode=execution-layer \
-  --network=op-sepolia
-```
+The `op-sepolia` preset uses chain ID 11155420.
 
 </TabItem>
 </Tabs>
 
-For available settings, see [`op-node` configuration options](https://docs.optimism.io/builders/node-operators/configuration/consensus-config).
+Then start `op-node` with:
 
-### Running Nethermind with the built-in Rollup node
+- the L2 Engine API endpoint `http://localhost:8551`,
+- the same JWT secret file,
+- your L1 execution RPC and L1 Beacon API endpoints.
 
-Instead of running a separate `op-node` instance alongside Nethermind, it's enough to run only Nethermind with Rollup node enabled. That simplifies the setup and configuration, and just like the `op-node`, Nethermind will need to know about an L1 RPC and Beacon nodes.
+For `op-node` options, see the [Optimism node operator documentation](https://docs.optimism.io/builders/node-operators/rollup-node).
 
-<Tabs groupId="network">
-<TabItem value="op-mainnet" label="OP Mainnet">
+### Built-in rollup node (experimental)
 
-:::info Note
-For OP Mainnet, the L1 node must be running on Ethereum Mainnet.
-:::
-
-To run Nethermind on the OP Mainnet using the built-in Rollup node, use the following command:
+Nethermind 2.3.0 also contains a built-in OP Stack rollup node. It is off by default (`Optimism.ClEnabled` is `false`), and its options are hidden from the generated configuration reference. Treat it as experimental.
 
 ```bash
-export L1_RPC_URL=... # The URL of the L1 node RPC interface
-export L1_BEACON_URL=... # The URL of the L1 node Beacon interface
-
 nethermind \
   -c op-mainnet \
-  --data-dir path/to/data/dir \
-  --jsonrpc-jwtsecretfile path/to/jwt.hex \
-  --optimism-clenabled \
-  --optimism-l1ethapiendpoint $L1_RPC_URL \
-  --optimism-l1beaconapiendpoint $L1_BEACON_URL
+  --data-dir /path/to/data \
+  --Optimism.ClEnabled true \
+  --Optimism.L1EthApiEndpoint <L1 execution RPC URL> \
+  --Optimism.L1BeaconApiEndpoint <L1 Beacon API URL>
 ```
 
-</TabItem>
-<TabItem value="op-sepolia" label="OP Sepolia">
-
-:::info Note
-For OP Sepolia, the L1 node must be running on Sepolia.
-:::
-
-To run Nethermind on the OP Sepolia using the built-in Rollup node, use the following command:
-
-```bash
-nethermind \
-  -c op-sepolia \
-  --data-dir path/to/data/dir \
-  --jsonrpc-jwtsecretfile path/to/jwt.hex \
-  --optimism-clenabled \
-  --optimism-l1ethapiendpoint $L1_RPC_URL \
-  --optimism-l1beaconapiendpoint $L1_BEACON_URL
-```
-
-</TabItem>
-</Tabs>
-
-**See also**
-
-- [Optimism configuration](../../fundamentals/configuration.md#optimism)
-- [Run a node in the Superchain](https://docs.optimism.io/builders/node-operators/rollup-node)
+The built-in rollup node uses `Optimism.ClP2PPort` for its P2P traffic.
 
 ## Taiko
 
-A [Taiko node](https://docs.taiko.xyz/taiko-alethia-protocol/protocol-architecture/taiko-alethia-nodes) consists of two parts: [taiko-client](https://github.com/taikoxyz/taiko-mono/tree/main/packages/taiko-client#readme), analogous to a consensus client in Ethereum paired with an L2 execution client.
-
-:::warning Important
-Similar to the L1 node, the L2 instance of Nethermind also requires a [properly configured](consensus-clients.md#configuring-json-rpc-interface) Engine API to communicate to taiko-client.
-:::
+A Taiko node pairs [taiko-client](https://github.com/taikoxyz/taiko-mono/tree/main/packages/taiko-client#readme), which drives the chain, with an execution client such as Nethermind. The Taiko presets serve the Engine API on port 8551.
 
 <Tabs groupId="network">
 <TabItem value="taiko-alethia" label="Taiko Alethia">
 
-:::info Note
-For Taiko Alethia, the L1 node must be running on Ethereum Mainnet.
-:::
-
-To run Nethermind on Taiko Alethia, use the following command:
-
 ```bash
 nethermind \
   -c taiko-alethia \
-  --data-dir path/to/data/dir \
-  --jsonrpc-jwtsecretfile path/to/jwt.hex
+  --data-dir /path/to/data \
+  --JsonRpc.JwtSecretFile /path/to/jwt.hex
 ```
 
-Below is a sample command to run taiko-client paired with Nethermind, assuming they both are running on the same machine:
-
-```bash
-export L1_WS_URL=... # The URL of the L1 node WebSocket interface
-export L1_BEACON_URL=... # The URL of the L1 node Beacon interface
-
-taiko-client driver \
-  --l1.ws $L1_WS_URL \
-  --l1.beacon $L1_BEACON_URL \
-  --l2.ws ws://localhost:8545 \
-  --l2.auth http://localhost:8551 \
-  --taikoInbox 0x06a9Ab27c7e2255df1815E6CC0168d7755Feb19a \
-  --taikoAnchor 0x1670000000000000000000000000000000010001 \
-  --jwtSecret path/to/jwt.hex \
-  --p2p.sync \
-  --p2p.checkPointSyncUrl https://rpc.mainnet.taiko.xyz
-```
-
-For more information, see [Run a node for Taiko Alethia](https://docs.taiko.xyz/guides/node-operators/run-a-node-for-taiko-alethia/).
+Taiko Alethia uses chain ID 167000. For taiko-client settings, see [Run a node for Taiko Alethia](https://docs.taiko.xyz/guides/node-operators/run-a-node-for-taiko-alethia/).
 
 </TabItem>
 <TabItem value="taiko-hoodi" label="Taiko Hoodi">
 
-:::info Note
-For Taiko Hoodi, the L1 node must be running on Hoodi.
-:::
-
-To run Nethermind on Taiko Hoodi, use the following command:
-
 ```bash
 nethermind \
   -c taiko-hoodi \
-  --data-dir path/to/data/dir \
-  --jsonrpc-jwtsecretfile path/to/jwt.hex
+  --data-dir /path/to/data \
+  --JsonRpc.JwtSecretFile /path/to/jwt.hex
 ```
 
-Below is a sample command to run taiko-client paired with Nethermind, assuming they both are running on the same machine:
-
-```bash
-export L1_WS_URL=... # The URL of the L1 node WebSocket interface
-export L1_BEACON_URL=... # The URL of the L1 node Beacon interface
-
-taiko-client driver \
-  --l1.ws $L1_WS_URL \
-  --l1.beacon $L1_BEACON_URL \
-  --l2.ws ws://localhost:8545 \
-  --l2.auth http://localhost:8551 \
-  --taikoInbox 0x50A576435E2D9c179124D657d804eb56A10b6999 \
-  --taikoAnchor 0x1670130000000000000000000000000000010001 \
-  --jwtSecret path/to/jwt.hex \
-  --p2p.sync \
-  --p2p.checkPointSyncUrl https://rpc.hoodi.taiko.xyz
-```
-
-For more information, see [Run a node for Taiko Hoodi](https://docs.taiko.xyz/guides/node-operators/run-a-node-for-taiko-hoodi/).
+Taiko Hoodi uses chain ID 167013. For taiko-client settings, see [Run a node for Taiko Hoodi](https://docs.taiko.xyz/guides/node-operators/run-a-node-for-taiko-hoodi/).
 
 </TabItem>
 </Tabs>
 
-**See also**
+Point taiko-client at the Nethermind Engine API (`http://localhost:8551`) and JSON-RPC port (8545), and give it the same JWT secret file.
 
-- [Enable a prover](https://docs.taiko.xyz/guides/node-operators/enable-a-prover/)
+## See also
+
+- [Supported networks](supported-networks.md)
+- [Consensus clients](consensus-clients.md#engine-api-and-jwt-secret)
+- [Configuration](../../fundamentals/configuration.md)
+
+_Last verified: Nethermind 2.3.0_
+
+<!-- facts: NET-0380, NET-0379, NET-0183, NET-0191, NET-0331, NET-0315, NET-0095, NET-0299, NET-0303, NET-0291, NET-0119, NET-0127, NEW-W1GetStarted-0007, PLG-0014, RPC-0640, RPC-0644, NET-0381, NET-0382, NET-0383, NEW-W1GetStarted-0012, CLI-0592, CLI-0420, NET-0181, NET-0189, RPC-0643, NEW-W1GetStarted-0008, CLI-0587, CLI-0590, CLI-0591, CLI-0589, NET-0297, NET-0301, OPS-0037 -->

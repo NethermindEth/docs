@@ -1,129 +1,29 @@
 ---
 title: Configuration
+description: "Every Nethermind 2.3.0 configuration option by namespace, with CLI flags, environment variables, config file keys, allowed values, and defaults."
 sidebar_position: 1
 ---
 
 import Tabs from "@theme/Tabs";
 import TabItem from "@theme/TabItem";
 
-Nethermind is highly configurable. There are 3 ways of configuring it, listed by priority:
+This page lists every Nethermind 2.3.0 configuration option by category, with its command-line flag, environment variable, configuration file key and default.
 
-- [Command line options](#basic-command-line-options) (aka arguments or flags)
-- [Environment variables](#environment-variables)
-- [Configuration file](#configuration-file)
+An option can be set in three places. When it is set in more than one, the highest wins:
 
-:::note
-Given the above priority list, an option defined in a more priority way overrides the same option defined elsewhere if any.
-:::
+1. Command-line option, for example `--JsonRpc.Enabled true`
+2. Environment variable, for example `NETHERMIND_JSONRPCCONFIG_ENABLED=true`
+3. [Configuration file](#configuration-file)
 
-The full list of configuration options can be displayed by running:
+Options that are not set anywhere use the defaults listed below.
 
-```bash
-nethermind -h
-```
-
-Below is the list of the basic command line options followed by an exhaustive list of configuration options by namespace.
-
-:::warning
-The configuration options are case-sensitive and can be defined only once unless stated otherwise.
-:::
-
-## Basic command line options
-
-- #### `-c, --config <value>` \{#config\}
-
-  The path to the [configuration file](#configuration-file) or the file name (also without extension) of any of the configuration files in the configuration files directory. Defaults to `mainnet`.
-
-  <details>
-  <summary>Available configurations</summary>
-
-  Nethermind provides the following pre-built configurations named as the networks they are for. Their respective versions for archive nodes are suffixed `_archive`.
-  - `chiado` `chiado_archive`
-  - `energyweb` `energyweb_archive`
-  - `gnosis` `gnosis_archive`
-  - `hoodi` `hoodi_archive`
-  - `linea-mainnet` `linea-mainnet_archive`
-  - `linea-sepolia` `linea-sepolia_archive`
-  - `mainnet` `mainnet_archive`
-  - `op-mainnet` `op-mainnet_archive`
-  - `op-sepolia` `op-sepolia_archive`
-  - `sepolia` `sepolia_archive`
-  - `taiko-alethia`
-  - `taiko-hekla`
-  - `volta` `volta_archive`
-  - `worldchain-mainnet` `worldchain-mainnet_archive`
-  - `worldchain-sepolia` `worldchain-sepolia_archive`
-
-  </details>
-
-  Alternatively, the configuration file can also be set by the `NETHERMIND_CONFIG` environment variable.
-
-- #### `--configs-dir <path>` \{#configs-dir\}
-
-  The path to the configuration files directory. Defaults to `configs`.\
-  Deprecates `--configsDirectory` `-cd`.
-
-  :::note
-  This option is ignored if the [`-c, --config`](#config) option is set to a path:
-
-  ```bash
-  # Ignored for
-  -c ./mainnet.json
-  -c path/to/mainnet.json
-  # Respected for
-  -c mainnet
-  -c mainnet.json
-  ```
-
-  :::
-
-- #### `--data-dir <path>` \{#data-dir\}
-
-  The path to the Nethermind data directory. Defaults to Nethermind's current directory.\
-  Deprecates `--datadir` `-dd`.
-
-  :::warning
-  The absolute paths set by [`Init.BaseDbPath`](#init-basedbpath), [`Init.LogDirectory`](#init-logdirectory), or [`KeyStore.KeyStoreDirectory`](#keystore-keystoredirectory) options in a configuration file are not overridden by `--data-dir`.
-  :::
-
-- #### `--db-dir <path>` \{#db-dir\}
-
-  The path to the Nethermind database directory. Defaults to `db`.\
-  Deprecates `--baseDbPath` `-d`.
-
-- #### `--force-resync` \{#force-resync\}
-
-  Deletes all database files except peer and discovery data, forcing a full resync on startup.
-
-- #### `-?, -h, --help` \{#help\}
-
-  Shows the full list of available command line options.
-
-- #### `-l, --log <level>` \{#log\}
-
-  Log level (severity). Allowed values: `off` `trace` `debug` `info` `warn` `error`. Defaults to `info`.
-
-- #### `--logger-config <path>` \{#logger-config\}
-
-  The path to the logging configuration file. Defaults to `NLog.config`.\
-  Deprecates `--loggerConfigSource` `-lcs`.
-
-- #### `--plugins-dir <path>` \{#plugins-dir\}
-
-  The path to the Nethermind plugins directory. Defaults to `plugins`.\
-  Deprecates `--pluginsDirectory` `-pd`.
-
-- #### `--purge-db` \{#purge-db\}
-
-  Deletes the entire database directory, including peer and discovery data.
-
-- #### `--version` \{#version\}
-
-  Shows the Nethermind version information.
+The runner options (`--config`, `--data-dir`, `--db-dir`, `--log`, `--logging-format`, `--logger-config`, `--plugins-dir`, `--force-resync`, `--purge-db`), the standalone commands and the exit codes are on the [command-line options](./command-line.md) page. `nethermind --help` prints the options that are not hidden from documentation.
 
 ## Options by namespaces
 
 <!--[start autogen]-->
+
+The options and their defaults below are those of Nethermind 2.3.0.
 
 ### Aura
 
@@ -1544,7 +1444,7 @@ The configuration options are case-sensitive and can be defined only once unless
   </TabItem>
   </Tabs>
 
-  The block gas limit that the block producer should try to reach in the fastest possible way based on the protocol rules. If not specified, then the block producer should follow others. Defaults to `null`.
+  The block gas limit that the block producer should try to reach as quickly as the protocol rules allow. If not specified, then the block producer should follow others. Defaults to `null`.
 
 ### CensorshipDetector
 
@@ -1628,8 +1528,6 @@ The configuration options are case-sensitive and can be defined only once unless
   </Tabs>
 
   Whether to enable censorship detection. Allowed values: `true` `false`. Defaults to `false`.
-
-### Clique
 
 ### Era
 
@@ -13310,7 +13208,7 @@ The configuration options are case-sensitive and can be defined only once unless
   </TabItem>
   </Tabs>
 
-  Whether to make smaller requests, in Fast Blocks mode, to avoid Geth from disconnecting. On the Geth-heavy networks (e.g., Mainnet), it's  a desired behavior while on Nethermind- or OpenEthereum-heavy networks (Aura), it slows down the sync by a factor of ~4. Allowed values: `true` `false`. Defaults to `true`.
+  Whether to make smaller requests in Fast Blocks mode, so that peers that disconnect on large requests stay connected. Turning it off can speed up Fast Blocks sync on AuRa networks. Allowed values: `true` `false`. Defaults to `true`.
 
 ### TraceStore
 
@@ -14584,16 +14482,10 @@ The configuration options are case-sensitive and can be defined only once unless
 
 ## Environment variables
 
-All configuration options have their environment variable counterparts, so Nethermind can be configured with environment variables the same way as with command line options. The environment variables follow this naming convention:
-
-```text
-NETHERMIND_{NAMESPACE}CONFIG_{OPTION}
-```
-
-For instance, the environment variable equivalent of the `JsonRpc.JwtSecretFile` option is `NETHERMIND_JSONRPCCONFIG_JWTSECRETFILE`. For the full list of the available environment variables, see [Options by namespaces](#options-by-namespaces).
+Every option on this page can also be set as an environment variable named `NETHERMIND_<CATEGORY>CONFIG_<KEY>`, in upper case. For example, `JsonRpc.JwtSecretFile` becomes `NETHERMIND_JSONRPCCONFIG_JWTSECRETFILE`. Each option above shows its environment variable. See [Environment variables](./command-line.md#environment-variables) for details.
 
 ## Configuration file
 
-The configuration files use JSON format. The bundled configuration files are located in the `configs` directory and named after the network they are used for. For instance, see the Mainnet configuration file [`mainnet.json`](https://github.com/NethermindEth/nethermind/blob/master/src/Nethermind/Nethermind.Runner/configs/mainnet.json).
+A configuration file is JSON with one object per category. The built-in configurations, such as `mainnet` and `sepolia`, are embedded in the Nethermind binary. See [Configuration files](./command-line.md#configuration-files) and [Choose a configuration](./command-line.md#choose-a-configuration).
 
 [web3-secret-storage]: https://ethereum.org/en/developers/docs/data-structures-and-encoding/web3-secret-storage

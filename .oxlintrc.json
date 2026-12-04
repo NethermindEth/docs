@@ -1,4 +1,5 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["oxc"]
+  "plugins": ["oxc"],
+  "ignorePatterns": ["static/data/performance/sources/**"]
 }

@@ -42,7 +42,7 @@ To simply run the client with a specific configuration without building tests, s
 
 :::info
 Before running the client or tests, ensure the
-platform-specific [prerequisites](../get-started/installing-nethermind#prerequisites) are met.
+platform-specific [prerequisites](../get-started/installing-nethermind.md#prerequisites) are met.
 :::
 
 #### Running
@@ -120,4 +120,4 @@ docker build "https://github.com/nethermindeth/nethermind.git#1.27.0" -t netherm
 The above optional arguments can be specified as well if needed.
 
 For more info about running Docker containers,
-see [Installing Nethermind](../get-started/installing-nethermind#docker-container).
+see [Installing Nethermind](../get-started/installing-nethermind.md#docker-container).

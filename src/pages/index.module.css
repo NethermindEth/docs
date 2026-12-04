@@ -1,0 +1,95 @@
+.hero {
+  padding: 2.5rem 0;
+  border-bottom: 1px solid var(--ifm-color-emphasis-200);
+  background: var(--ifm-color-emphasis-100);
+  color: var(--ifm-font-color-base);
+}
+
+.heroTitle {
+  font-size: 2rem;
+}
+
+.heroLead {
+  max-width: 46rem;
+  font-size: 1.25rem;
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.section {
+  padding: 2.5rem 0 1rem;
+}
+
+.cards,
+.stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.cards > li,
+.stats > li {
+  margin: 0;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: var(--ifm-global-radius);
+  background: var(--ifm-background-surface-color);
+}
+
+.cardTitle {
+  font-size: 1.25rem;
+}
+
+.trust {
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--ifm-color-primary);
+  font-size: 0.9375rem;
+}
+
+.cardLinks {
+  margin: auto 0 0;
+  padding-left: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .hero {
+    padding: 4rem 0;
+  }
+
+  .heroTitle {
+    font-size: 2.75rem;
+  }
+
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 997px) {
+  .stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Keeps a flag name such as --BeaconChain.Enabled from breaking after its leading dashes. */
+.nowrap {
+  white-space: nowrap;
+}

@@ -1,11 +1,14 @@
 ---
 title: net namespace
 sidebar_label: net
-sidebar_position: 7
+sidebar_position: 9
+description: "Reference for the net JSON-RPC namespace in Nethermind 2.3.0: methods, parameters, request examples, and response formats."
 ---
 
 import Tabs from "@theme/Tabs";
 import TabItem from "@theme/TabItem";
+
+Request examples show parameter names as placeholders: replace each with its JSON value. See [JSON-RPC recipes](../rpc-recipes.md) for complete requests.
 
 ### net_listening
 
