@@ -1,11 +1,61 @@
 ---
 title: personal namespace
 sidebar_label: personal
-sidebar_position: 10
+sidebar_position: 14
+description: "Reference for the personal JSON-RPC namespace in Nethermind 2.3.0: methods, parameters, request examples, and response formats."
 ---
 
 import Tabs from "@theme/Tabs";
 import TabItem from "@theme/TabItem";
+
+Request examples show parameter names as placeholders: replace each with its JSON value. See [JSON-RPC recipes](../rpc-recipes.md) for complete requests.
+
+### personal_ecRecover
+
+:::caution Not implemented
+Nethermind declares this method but marks it as not implemented.
+:::
+
+ecRecover returns the address associated with the private key that was used to calculate the signature in personal_sign
+
+<Tabs>
+<TabItem value="params" label="Parameters">
+
+1. `message`: _string_ (hex data)
+
+2. `signature`: _string_ (hex data)
+
+
+</TabItem>
+<TabItem value="request" label="Request" default>
+
+```bash
+curl localhost:8545 \
+  -X POST \
+  -H "Content-Type: application/json" \
+  --data '{
+      "jsonrpc": "2.0",
+      "id": 0,
+      "method": "personal_ecRecover",
+      "params": [message, signature]
+    }'
+```
+
+</TabItem>
+<TabItem value="response" label="Response">
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 0,
+  "result": result
+}
+```
+
+`result`: _string_ (address)
+
+</TabItem>
+</Tabs>
 
 ### personal_importRawKey
 
@@ -155,6 +205,58 @@ curl localhost:8545 \
 ```
 
 `result`: _string_ (address)
+
+</TabItem>
+</Tabs>
+
+### personal_sign
+
+:::caution Not implemented
+Nethermind declares this method but marks it as not implemented.
+:::
+
+The sign method calculates an Ethereum specific signature with: sign(keccak256("ƞthereum Signed Message:
+" + len(message) + message))).
+
+<Tabs>
+<TabItem value="params" label="Parameters">
+
+1. `message`: _string_ (hex data)
+
+2. `address`: _string_ (address)
+
+3. `passphrase`: _string_
+
+   Optional, defaults to `null`.
+
+
+</TabItem>
+<TabItem value="request" label="Request" default>
+
+```bash
+curl localhost:8545 \
+  -X POST \
+  -H "Content-Type: application/json" \
+  --data '{
+      "jsonrpc": "2.0",
+      "id": 0,
+      "method": "personal_sign",
+      "params": [message, address, passphrase]
+    }'
+```
+
+</TabItem>
+<TabItem value="response" label="Response">
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 0,
+  "result": result
+}
+```
+
+`result`: _string_ (hex data)
 
 </TabItem>
 </Tabs>

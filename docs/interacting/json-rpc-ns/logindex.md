@@ -1,11 +1,16 @@
 ---
 title: logindex namespace
 sidebar_label: logindex
-sidebar_position: 6
+sidebar_position: 8
+description: "Reference for the logindex JSON-RPC namespace in Nethermind 2.3.0: methods, parameters, request examples, and response formats."
 ---
 
 import Tabs from "@theme/Tabs";
 import TabItem from "@theme/TabItem";
+
+The log index is built only when `LogIndex.Enabled` (default `false`) is `true`: otherwise `logIndex_blockNumbers` fails with `-32002`.
+
+Request examples show parameter names as placeholders: replace each with its JSON value. See [JSON-RPC recipes](../rpc-recipes.md) for complete requests.
 
 ### logIndex_blockNumbers
 

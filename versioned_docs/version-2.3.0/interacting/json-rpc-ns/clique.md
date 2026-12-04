@@ -2,10 +2,15 @@
 title: clique namespace
 sidebar_label: clique
 sidebar_position: 1
+description: "Reference for the clique JSON-RPC namespace in Nethermind 2.3.0: methods, parameters, request examples, and response formats."
 ---
 
 import Tabs from "@theme/Tabs";
 import TabItem from "@theme/TabItem";
+
+The `clique` methods are registered by the Clique plugin, which loads only when the chain specification's seal engine is `Clique`.
+
+Request examples show parameter names as placeholders: replace each with its JSON value. See [JSON-RPC recipes](../rpc-recipes.md) for complete requests.
 
 ### clique_discard
 
@@ -290,6 +295,8 @@ Retrieves a snapshot of all clique state at a given block.
 <TabItem value="params" label="Parameters">
 
 1. `number`: _string_ (hex integer)
+
+   Optional, defaults to `null`.
 
 
 </TabItem>

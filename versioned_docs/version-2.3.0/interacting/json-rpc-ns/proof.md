@@ -1,11 +1,14 @@
 ---
 title: proof namespace
 sidebar_label: proof
-sidebar_position: 11
+sidebar_position: 15
+description: "Reference for the proof JSON-RPC namespace in Nethermind 2.3.0: methods, parameters, request examples, and response formats."
 ---
 
 import Tabs from "@theme/Tabs";
 import TabItem from "@theme/TabItem";
+
+Request examples show parameter names as placeholders: replace each with its JSON value. See [JSON-RPC recipes](../rpc-recipes.md) for complete requests.
 
 ### proof_call
 
@@ -15,13 +18,86 @@ Executes a call against the state at the given block (analogous to `eth_call`) a
 <TabItem value="params" label="Parameters">
 
 1. `tx`: _object_
+    - `accessList`: array of _object_
+      _(not in types `0x0` or `0x7e`)_
+      - `address`: _string_ (address)
+      - `storageKeys`: array of _string_ (32-byte hex data)
+    - `authorizationList`: array of _object_
+      _(type `0x4` only)_
+      - `address`: _string_ (address)
+      - `chainId`: _string_ (hex integer)
+      - `nonce`: _string_ (hex integer)
+      - `r`: _string_ (hex integer)
+      - `s`: _string_ (hex integer)
+      - `yParity`: _string_ (hex integer)
+    - `blobVersionedHashes`: array of _string_ (hex data)
+      _(types `0x3` and `0x6` only)_
+    - `blobs`: array of _string_ (hex data)
+      _(type `0x3` only)_
     - `blockHash`: _string_ (hash)
     - `blockNumber`: _string_ (hex integer)
     - `blockTimestamp`: _string_ (hex integer)
+    - `chainId`: _string_ (hex integer)
+      _(not in type `0x7e`)_
+    - `commitments`: array of _string_ (hex data)
+      _(type `0x3` only)_
+    - `data`: _string_ (hex data)
+      _(not in type `0x7e`; input only, never written)_
+    - `depositReceiptVersion`: _string_ (hex integer)
+      _(type `0x7e` only)_
+    - `frames`: array of _object_
+      _(type `0x6` only)_
+      - `data`: _string_ (hex data)
+      - `executionGas`: _string_ (hex integer)
+      - `flags`: _integer_
+      - `mode`: _integer_
+      - `stateGas`: _string_ (hex integer)
+      - `target`: _string_ (address)
+      - `value`: _string_ (hex integer)
+    - `from`: _string_ (address)
     - `gas`: _string_ (hex integer)
+    - `gasPrice`: _string_ (hex integer)
+      _(not in type `0x7e`)_
     - `hash`: _string_ (hash)
+    - `input`: _string_ (hex data)
+    - `isSystemTx`: _boolean_
+      _(type `0x7e` only)_
+    - `maxFee`: _string_ (hex integer)
+      _(type `0x6` only)_
+    - `maxFeePerBlobGas`: _string_ (hex integer)
+      _(types `0x3` and `0x6` only)_
+    - `maxFeePerGas`: _string_ (hex integer)
+      _(not in types `0x0`, `0x1`, or `0x7e`)_
+    - `maxPriorityFeePerGas`: _string_ (hex integer)
+      _(not in types `0x0`, `0x1`, or `0x7e`)_
+    - `mint`: _string_ (hex integer)
+      _(type `0x7e` only)_
+    - `nonce`: _string_ (hex integer)
+    - `nonceKeys`: array of _string_ (hex integer)
+      _(type `0x6` only)_
+    - `proofs`: array of _string_ (hex data)
+      _(type `0x3` only)_
+    - `r`: _string_ (hex integer)
+      _(not in type `0x7e`)_
+    - `s`: _string_ (hex integer)
+      _(not in type `0x7e`)_
+    - `signatures`: array of _object_
+      _(type `0x6` only)_
+      - `msg`: _string_ (hex data)
+      - `scheme`: _integer_
+      - `signature`: _string_ (hex data)
+      - `signer`: _string_ (address)
+    - `sourceHash`: _string_ (hash)
+      _(type `0x7e` only)_
+    - `to`: _string_ (address)
     - `transactionIndex`: _string_ (hex integer)
     - `type`: _string_ (transaction type)
+      _(one of `0x0` (Legacy), `0x1` (AccessList), `0x2` (EIP1559), `0x3` (Blob), `0x4` (SetCode), `0x6` (Frame), and `0x7e` (Deposit, OP Stack networks only). On input, a `type` above `0x4` that is one of these selects it. A lower, unknown or absent `type` is ignored, and the non-null fields present select it: `accessList` selects `0x1`; `maxFeePerGas` and `maxPriorityFeePerGas` select `0x2`; `blobVersionedHashes`, `blobs`, and `maxFeePerBlobGas` select `0x3`; `authorizationList` selects `0x4`; `frames` selects `0x6`. When they select several types, the highest applies. Each of these fields present must be a field of the applied type. Without any of them, `gasPrice` selects `0x0`, else `0x2` applies. For a repeated key, the selection uses the first non-null `type` and every non-null occurrence of these fields and `gasPrice`, even when a later duplicate is `null`, though the last value is the one read)_
+    - `v`: _string_ (hex integer)
+      _(not in type `0x7e`)_
+    - `value`: _string_ (hex integer)
+    - `yParity`: _string_ (hex integer)
+      _(not in types `0x0` or `0x7e`)_
 
 2. `blockParameter`: _string_ (block number or hash or either of `earliest`, `finalized`, `latest`, `pending`, or `safe`), _object_ (EIP-1898 `{blockHash, requireCanonical}` or `{blockNumber}`), or _integer_ (block number, if `JsonRpc.StrictHexFormat` is `false`)
 
@@ -77,6 +153,8 @@ Returns the same payload as `eth_getProof` plus per-call diagnostics: `nodeLooku
 1. `accountAddress`: _string_ (address)
 
 2. `storageKeys`: array of _string_ (hex storage slot), or a _string_ holding that array as JSON
+
+   Storage keys to include in the proof; each key, duplicates included, gets its own entry in request order.
 
 3. `blockParameter`: _string_ (block number or hash or either of `earliest`, `finalized`, `latest`, `pending`, or `safe`), _object_ (EIP-1898 `{blockHash, requireCanonical}` or `{blockNumber}`), or _integer_ (block number, if `JsonRpc.StrictHexFormat` is `false`)
 
@@ -168,13 +246,84 @@ curl localhost:8545 \
 `result`: _object_
   - `blockHeader`: _string_ (hex data)
   - `transaction`: _object_
+    - `accessList`: array of _object_ or `null`
+      _(not in types `0x0` or `0x7e`)_
+      - `address`: _string_ (address)
+      - `storageKeys`: array of _string_ (32-byte hex data)
+    - `authorizationList`: optional array of _object_
+      _(type `0x4` only)_
+      - `address`: _string_ (address)
+      - `chainId`: _string_ (hex integer)
+      - `nonce`: _string_ (hex integer)
+      - `r`: _string_ (hex integer)
+      - `s`: _string_ (hex integer)
+      - `yParity`: optional _string_ (hex integer)
+    - `blobVersionedHashes`: array of _string_ (hex data) or `null`
+      _(types `0x3` and `0x6` only)_
+    - `blobs`: optional array of _string_ (hex data)
+      _(type `0x3` only)_
     - `blockHash`: _string_ (hash) or `null`
     - `blockNumber`: _string_ (hex integer) or `null`
     - `blockTimestamp`: _string_ (hex integer) or `null`
+    - `chainId`: optional _string_ (hex integer) or `null`
+      _(not in type `0x7e`)_
+    - `commitments`: optional array of _string_ (hex data)
+      _(type `0x3` only)_
+    - `depositReceiptVersion`: optional _string_ (hex integer)
+      _(type `0x7e` only)_
+    - `frames`: optional array of _object_
+      _(type `0x6` only)_
+      - `data`: _string_ (hex data)
+      - `executionGas`: optional _string_ (hex integer)
+      - `flags`: _integer_
+      - `mode`: _integer_
+      - `stateGas`: optional _string_ (hex integer)
+      - `target`: optional _string_ (address)
+      - `value`: _string_ (hex integer)
+    - `from`: optional _string_ (address) or `null`
     - `gas`: _string_ (hex integer)
+    - `gasPrice`: _string_ (hex integer) or `null`
+      _(not in type `0x7e`)_
     - `hash`: _string_ (hash) or `null`
+    - `input`: optional _string_ (hex data) or `null`
+    - `isSystemTx`: optional _boolean_
+      _(type `0x7e` only)_
+    - `maxFee`: optional _string_ (hex integer)
+      _(type `0x6` only)_
+    - `maxFeePerBlobGas`: optional _string_ (hex integer) or `null`
+      _(types `0x3` and `0x6` only)_
+    - `maxFeePerGas`: _string_ (hex integer) or `null`
+      _(not in types `0x0`, `0x1`, or `0x7e`)_
+    - `maxPriorityFeePerGas`: _string_ (hex integer) or `null`
+      _(not in types `0x0`, `0x1`, or `0x7e`)_
+    - `mint`: optional _string_ (hex integer)
+      _(type `0x7e` only)_
+    - `nonce`: optional _string_ (hex integer) or `null`
+    - `nonceKeys`: optional array of _string_ (hex integer)
+      _(type `0x6` only)_
+    - `proofs`: optional array of _string_ (hex data)
+      _(type `0x3` only)_
+    - `r`: _string_ (hex integer) or `null`
+      _(not in type `0x7e`)_
+    - `s`: _string_ (hex integer) or `null`
+      _(not in type `0x7e`)_
+    - `signatures`: optional array of _object_
+      _(type `0x6` only)_
+      - `msg`: _string_ (hex data)
+      - `scheme`: _integer_
+      - `signature`: _string_ (hex data)
+      - `signer`: optional _string_ (address)
+    - `sourceHash`: optional _string_ (hash)
+      _(type `0x7e` only)_
+    - `to`: _string_ (address) or `null`
     - `transactionIndex`: _string_ (hex integer) or `null`
     - `type`: _string_ (transaction type)
+      _(one of `0x0` (Legacy), `0x1` (AccessList), `0x2` (EIP1559), `0x3` (Blob), `0x4` (SetCode), `0x6` (Frame), and `0x7e` (Deposit, OP Stack networks only))_
+    - `v`: _string_ (hex integer) or `null`
+      _(not in type `0x7e`)_
+    - `value`: optional _string_ (hex integer) or `null`
+    - `yParity`: _string_ (hex integer) or `null`
+      _(not in types `0x0` or `0x7e`)_
   - `txProof`: array of _string_ (hex data)
 
 `result` may be `null` in a successful response.

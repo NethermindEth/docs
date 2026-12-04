@@ -1,11 +1,16 @@
 ---
 title: rbuilder namespace
 sidebar_label: rbuilder
-sidebar_position: 12
+sidebar_position: 16
+description: "Reference for the rbuilder JSON-RPC namespace in Nethermind 2.3.0: methods, parameters, request examples, and response formats."
 ---
 
 import Tabs from "@theme/Tabs";
 import TabItem from "@theme/TabItem";
+
+The `rbuilder` methods are registered by the Flashbots plugin, which loads only when `Flashbots.Enabled` is `true`.
+
+Request examples show parameter names as placeholders: replace each with its JSON value. See [JSON-RPC recipes](../rpc-recipes.md) for complete requests.
 
 ### rbuilder_calculateStateRoot
 
