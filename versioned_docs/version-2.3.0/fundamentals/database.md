@@ -1,113 +1,79 @@
 ---
 title: Database
+description: Find Nethermind's database files, understand the flat-state default, and choose how much state and block history to retain.
 sidebar_position: 5
 ---
 
-import Tabs from "@theme/Tabs";
-import TabItem from "@theme/TabItem";
+Nethermind uses the flat state database by default for fresh nodes, starting with release 2.0.0. An existing Patricia-trie database does not switch backends automatically. See [Flat state](./flat-state.md) for layouts and migration.
 
-Nethermind uses the [RocksDB](https://rocksdb.org) database to store the state. By default, the database is located in the
-same directory where the Nethermind executable is. You can change the database location using the [`--db-dir`](configuration.md#db-dir) command line option.
+## Database location
+
+Use `--data-dir` to choose the data directory:
+
+```bash
+nethermind --config mainnet --data-dir /var/lib/nethermind
+```
+
+The `mainnet` preset sets `Init.BaseDbPath` to `nethermind_db/mainnet`, so this example puts the database under `/var/lib/nethermind/nethermind_db/mainnet`. The configuration-level default without a preset is `db`.
+
+`--db-dir` remains a supported override for the database parent directory and normally takes precedence over `--data-dir` for database placement. If the previous data-dir-based location contains entries and the new target does not, Nethermind keeps the previous location and logs a warning. To use the new location, stop the node and move the database there. Prefer `--data-dir` when you want to set the node's data directory rather than only its database location.
 
 ## Database directory structure
 
-| Directory         | Description                                                                                                                              |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| blockInfos        | Information about blocks at each level of the block tree (canonical chain and branches)                                                  |
-| blocks            | Block bodies (block transactions and uncles)                                                                                             |
-| bloom             | Bloom indices for fast log searches                                                                                                      |
-| canonicalHashTrie | LES protocol related data                                                                                                                |
-| code              | Contract bytecodes                                                                                                                       |
-| discoveryNodes    | Peers discovered via discovery protocol - used for quick peering after restarts (you can copy this DB between nodes to speed up peering) |
-| flat              | Blockchain state including accounts and contract storage in the flat layout, the default since 2.0.0                                     |
-| headers           | Block headers only                                                                                                                       |
-| pendingTx         | The second level cache of pending transactions/mempool (the first level is in memory). Wiped out on each restart.                        |
-| peers             | Additional sync peers information (like peer reputation) - you can copy this DB between nodes to speed up peering on fresh sync          |
-| receipts          | Transaction receipts                                                                                                                     |
-| state             | Blockchain state as Patricia trie nodes, used instead of `flat` when `FlatDb.Enabled` is `false`                                         |
+The release defines the following 19 database names in [`DbNames`](https://github.com/NethermindEth/nethermind/blob/2.3.0/src/Nethermind/Nethermind.Db/DbNames.cs):
 
-You can use `rsync` between your nodes to clone the database (One of our users copied the entire 4.5TB archive state this
-way while the node was running and only stopped the node for the very last stage of `rsync` ). You can also copy
-the database between Linux, Windows, and macOS.
+| Database name              | Related area               |
+| -------------------------- | -------------------------- |
+| `storage`                  | State storage              |
+| `state`                    | Patricia-trie state        |
+| `flat`                     | Flat state                 |
+| `flatHistory`              | Flat historical state      |
+| `code`                     | Contract code              |
+| `blocks`                   | Block bodies               |
+| `headers`                  | Block headers              |
+| `blockNumbers`             | Block-number lookup        |
+| `blockAccessLists`         | Block access lists         |
+| `receipts`                 | Transaction receipts       |
+| `blockInfos`               | Block-tree information     |
+| `badBlocks`                | Invalid blocks             |
+| `metadata`                 | Database metadata          |
+| `blobTransactions`         | Blob transactions          |
+| `discoveryNodes`           | Discovery peers            |
+| `discoveryV5Nodes`         | Discovery v5 peers         |
+| `peers`                    | Peer information           |
+| `logIndex`                 | Log index                  |
+| `persistedSnapshotCatalog` | Persisted-snapshot catalog |
+
+The flat backend also uses a `persistedSnapshot` directory for long-finality snapshots. Do not treat this name list as a list of directories you can delete independently; use the [resync procedure](./sync.md#resync) when starting over.
 
 ## Database size
 
-Below are the database sizes of the supported chains, broken down by database directory. Mainnet and Sepolia were measured on Nethermind 2.2.0 nodes snap-synced with the default configuration, which keeps block bodies and receipts only from the [ancient barrier](configuration.md#sync-ancientbodiesbarrier) onward (block 24,600,000 on Mainnet). The Gnosis node runs with `Sync.DownloadBodiesInFastSync` and `Sync.DownloadReceiptsInFastSync` set to `false`, so its `blocks` and `receipts` hold only the blocks since the sync.
+Choose a retention policy before estimating storage. Flat state history, block bodies, receipts, and block access lists have separate retention controls.
 
-<!--[start autogen]-->
+| Data you want to retain                            | Configuration or guide                                                                         |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Historical account and contract state              | `FlatDb.HistoryEnabled` and `FlatDb.HistoryRetention`; see [Archive nodes](./archive-nodes.md) |
+| Existing block bodies and receipts                 | `History.Pruning`; see [History pruning](./history-pruning.md)                                 |
+| Bodies and receipts downloaded during initial sync | `Sync.AncientBodiesBarrier` and `Sync.AncientReceiptsBarrier`                                  |
+| Block access lists                                 | `History.BalRetentionEpochs`, including on archive nodes once BALs are enabled                 |
 
-<Tabs>
-<TabItem value="mainnet" label="Mainnet">
+The standard presets use these ancient barriers for both bodies and receipts:
 
-- `flat`: 304 GB
-- `receipts`: 78 GB
-- `blocks`: 115 GB
-- `headers`: 12 GB
-- `code`: 8.6 GB
-- `blobTransactions`: 478 MB
-- ...
-- **Total: 519 GB**
+| Preset    | Ancient barrier |
+| --------- | --------------: |
+| `mainnet` |        24600000 |
+| `sepolia` |         1450409 |
+| `gnosis`  |        25349537 |
 
-</TabItem>
-<TabItem value="sepolia" label="Sepolia">
-
-- `flat`: 181 GB
-- `receipts`: 132 GB
-- `blocks`: 548 GB
-- `headers`: 5.1 GB
-- `code`: 24 GB
-- `blobTransactions`: 1.3 GB
-- ...
-- **Total: 893 GB**
-
-</TabItem>
-<TabItem value="gnosis" label="Gnosis">
-
-- `flat`: 189 GB
-- `receipts`: 333 MB
-- `blocks`: 425 MB
-- `headers`: 17 GB
-- `code`: 1021 MB
-- `blobTransactions`: 43 MB
-- ...
-- **Total: 211 GB**
-
-</TabItem>
-</Tabs>
-
-<!--[end autogen]-->
+Download barriers alone do not remove history already on disk. With `History.Pruning=UseAncientBarriers`, the bodies barrier also determines the cutoff for deleting stored bodies and receipts. See [History pruning](./history-pruning.md).
 
 ## Reducing database size
 
-The Nethermind database can experience substantial growth over time, starting from an initial size of approximately 650
-GB. As a result, many node setups are configured to run on 1 TB disks. However, even with settings
-designed to slow the growth rate, these disks may eventually run out of free space.
+For flat state, choose the history you need rather than scheduling copy-style full pruning. `admin_prune` returns `"disabled"` on the flat backend. See [State pruning](./state-pruning.md) for the distinction.
 
-The current options to reduce the database size are as follows:
+If you enable `History.CompactBlocksOnPrune`, plan for its disk and I/O requirements. It applies only to `UseAncientBarriers`, not `Rolling`, and may temporarily need free space close to the retained block-body size.
 
-- [Resyncing database from scratch](./sync.md#resync)
-- [Pruning](./state-pruning.md)
+To discard the database and sync again, follow [Resync from scratch](./sync.md#resync). For an archive restored from a published database, use [Archive snapshots](./archive-snapshots.md).
 
-The table below presents a short comparison of these methods including possible fine-tuning of each method. Data was
-fetched from a node running on a machine with the below specifications:
-
-- **Nethermind**: v1.18.0
-- **Consensus client**: Lighthouse
-- **CPU**: AMD EPYC 7713 (16 cores allocated for the VM)
-- **RAM**: 64 GB
-- **Disk size**: 1.2 TB
-- **Disk IOPS**: 70,000 to 80,000
-
-| Metric                                                             | Resync                                                                                                                                           | Pruning                                                             | Pruning and memory budget (4 GB)                               |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- | -------------------------------------------------------------- |
-| **Execution time**                                                 | ~4h                                                                                                                                              | ~24h                                                                | ~12h                                                           |
-| **Minimum free disk space**                                        | N/A. You can execute resync even if there is 0 free space (avoid such a case).                                                                   | 250 GB                                                              | 250 GB                                                         |
-| **Attestation rate drop**                                          | 100%. No attestation rewards during that time or highly reduced.                                                                                 | 5–10% during that time                                              | N/A                                                            |
-| **Average block processing time of new blocks during the process** | N/A. New blocks are processed after state but are significantly slower until old bodies/receipts are downloaded. Afterward, average about 0.35s. | 0.7s                                                                | 1.0s                                                           |
-| **Is the node online during the process?**                         | No, unless the state is synced.                                                                                                                  | Yes. The node follows the chain, and all modules are still enabled. | Yes. The node follows chain and all modules are still enabled. |
-
-The command used for testing disk IOPS was as follows:
-
-```bash
-fio --randrepeat=1 --ioengine=libaio --direct=1 --gtod_reduce=1 --name=test --filename=test --bs=4k --iodepth=64 --size=4G --readwrite=randrw
-```
+_Last verified: Nethermind 2.3.0_
+<!-- facts: FLAT-0097, FLAT-0102, FLAT-0071, FLAT-0072, FLAT-0073, FLAT-0074, FLAT-0075, FLAT-0076, FLAT-0077, FLAT-0078, FLAT-0079, FLAT-0080, FLAT-0081, FLAT-0082, FLAT-0083, FLAT-0084, FLAT-0085, FLAT-0086, FLAT-0087, FLAT-0088, FLAT-0089, FLAT-0118, FLAT-0116, OPS-0113, OPS-0126, OPS-0100, OPS-0101, OPS-0102, CLI-0001, CLI-0003, CLI-0004, NEW-W1Fundamentals-0006, NEW-W1Fundamentals-0007, NEW-W1Fundamentals-0008, NEW-W1Fundamentals-0027, NEW-W1Fundamentals-0033, exec:s1-help.txt -->

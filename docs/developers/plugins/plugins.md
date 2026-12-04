@@ -1,140 +1,69 @@
 ---
 title: Plugins
+description: Write a Nethermind 2.3.0 plugin with INethermindPlugin, an Autofac module and an initialization step, then build and load it.
 sidebar_position: 1
 ---
 
-import Tabs from "@theme/Tabs";
-import TabItem from "@theme/TabItem";
+A Nethermind plugin is a .NET assembly with a class that implements [`INethermindPlugin`][inethermindplugin]. Many built-in features ship as plugins. Some are compiled into the runner; others are DLLs in the `plugins` directory next to the executable. Nethermind discovers your plugin in that directory at startup.
 
-Nethermind plugins are a powerful way of extending its capabilities by adding new features and functionalities. If you need a functionality missing in Nethermind, you can add it yourself as a plugin! Actually, many Nethermind features are implemented as plugins, like L2 network support such as Optimism and Taiko, health checks, and Shutter, to name a few. The sky is the limit. Almost.
+This guide builds a small plugin named `Demo`. It adds a configuration option, logs a message during startup, and serves a JSON-RPC method. The [JSON-RPC handler](./samples/json-rpc-handler.md) sample explains the JSON-RPC part. Every code block below is a file from a project that was compiled against Nethermind 2.3.0.
 
-:::info
-Nethermind plugins are .NET assemblies (.dll) that Nethermind's process loads on startup. By default, they are located in the `plugins` directory. To set a different location for plugins, use the [`--plugins-dir`](../../fundamentals/configuration.md#plugins-dir) command line option. In that case, move the bundled plugins to the new location to ensure the correct functionality of Nethermind.
-:::
+## Prerequisites
 
-:::tip
-We have a dedicated [Discord channel](https://discord.gg/K8MdZT3keK) for plugin development. Please get in touch with us if you have any issues or need functionality that is not provided by the current plugin API.
-:::
+- .NET SDK 11.0.100 or a later feature band. Nethermind 2.3.0 targets `net11.0`, and your plugin must target the same framework.
+- A Nethermind 2.3.0 installation to load the plugin into. See [Installing Nethermind](../../get-started/installing-nethermind.md).
 
-This guide will walk you through writing a simple plugin to better understand the Nethermind plugin API and its capabilities.
+## Create the project
 
-## Creating a basic plugin
-
-:::info Before you begin
-Ensure you have installed the required version of the .NET SDK. See [Building from source](../building-from-source.md#prerequisites) for the details.
-:::
-
-To write a Nethermind plugin, you need the Nethermind API to be available to your code. There are two ways of achieving that:
-
-- Using the [Nethermind.ReferenceAssemblies](https://www.nuget.org/packages/Nethermind.ReferenceAssemblies) NuGet package. This package is updated with each Nethermind release and is versioned the same. Thus, when choosing this approach, ensure the package version is lower than or equal to your target Nethermind version.
-- Checking out the Nethermind source code and reference the required projects from the plugin. While this approach seems better for debugging your code, some setups had assembly version mismatch issues after upgrading Nethermind.
-
-In this guide, we will use the first approach. So, let's pick a working directory for the plugin and create a library project as follows:
+Create a class library:
 
 ```bash
-dotnet new classlib -n DemoPlugin -o .
+dotnet new classlib -n DemoPlugin -o DemoPlugin
+cd DemoPlugin
+rm Class1.cs
 ```
 
-Now, we need to add the NuGet package to get access to the Nethermind API:
+Replace the generated project file with the following:
 
-```bash
-dotnet add package Nethermind.ReferenceAssemblies
+```xml title="DemoPlugin.csproj"
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Autofac" Version="9.3.4" />
+    <PackageReference Include="Nethermind.ReferenceAssemblies" Version="2.3.0" />
+  </ItemGroup>
+
+</Project>
 ```
 
-As the package name implies, it provides [reference assemblies](https://learn.microsoft.com/en-us/dotnet/standard/assembly/reference-assemblies) that are only enough to compile the project. To see the plugin in action, put the library assembly (.dll) in the Nethermind's plugins directory and then run Nethermind. We will get to that soon.
+The project references two packages:
 
-Now, we have everything we need to begin with the actual implementation. For the sake of simplicity, we will create a basic plugin, a classic example, that simply prints the famous "Hello, world!" message.
+- [`Nethermind.ReferenceAssemblies`](https://www.nuget.org/packages/Nethermind.ReferenceAssemblies/2.3.0) contains reference assemblies for the Nethermind API. They are enough to compile against, not to run. The package is versioned with the client. Use the version that matches the node you load the plugin into.
+- [`Autofac`](https://www.nuget.org/packages/Autofac) provides the dependency injection types that plugins use. `Nethermind.ReferenceAssemblies` declares no package dependencies, so reference Autofac yourself. Use the version the client pins: 9.3.4 for 2.3.0.
 
-All Nethermind plugins must implement the [`INethermindPlugin`][inethermindplugin] interface. That's how Nethermind recognizes its plugins. So, let's create a `DemoPlugin` class implementing that interface:
+## Add a configuration
 
-```csharp title="DemoPlugin.cs" showLineNumbers
-using Nethermind.Api;
-using Nethermind.Api.Extensions;
+Plugins use the same configuration system as the client. A configuration is an interface that derives from `IConfig`, plus a class that implements it:
 
-namespace DemoPlugin;
-
-public class DemoPlugin : INethermindPlugin
-{
-    public string Name => "Demo plugin";
-    public string Description => "A sample plugin for demo";
-    public string Author => "Anonymous";
-    public bool Enabled => true;
-
-    // The entry point of the plugin
-    public Task Init(INethermindApi nethermindApi)
-    {
-        var logger = nethermindApi.LogManager.GetClassLogger();
-        logger.Warn("Hello, world!");
-
-        return Task.CompletedTask;
-    }
-}
-```
-
-Let's examine the code above. The properties at lines 8–11 are required and self-explanatory. The `Name`, `Description`, and `Author` are displayed on Nethermind startup for each loaded plugin. The `Enabled` property at line 11 tells Nethermind whether this plugin should be initialized. Only plugins returning `true` for `Enabled` are activated; the rest are skipped. Next is the `Init()` method at line 14, which is the main entry point of any plugin where initialization begins. Its only argument of type [`INethermindApi`](https://github.com/NethermindEth/nethermind/blob/master/src/Nethermind/Nethermind.Api/INethermindApi.cs) → [`IApiWithNetwork`](https://github.com/NethermindEth/nethermind/blob/master/src/Nethermind/Nethermind.Api/IApiWithNetwork.cs) → [`IApiWithBlockchain`](https://github.com/NethermindEth/nethermind/blob/master/src/Nethermind/Nethermind.Api/IApiWithBlockchain.cs) → [`IApiWithStores`](https://github.com/NethermindEth/nethermind/blob/master/src/Nethermind/Nethermind.Api/IApiWithStores.cs) → [`IBasicApi`](https://github.com/NethermindEth/nethermind/blob/master/src/Nethermind/Nethermind.Api/IBasicApi.cs) is the main gateway to the Nethermind API, as its name implies. The `INethermindApi` interface provides a rich functionality set essential for plugin development and is widely used in the Nethermind codebase.
-
-In line 16, we get the logger instance we need to print our message. Usually, that instance is stored in a private field to be available to other class members, but in our example, we don't need that. Once we have the instance, we log the message as a warning so you can spot it easily in the logs.
-
-:::info
-The `INethermindPlugin` interface provides default implementations for the `Init()`, `InitNetworkProtocol()`, `InitRpcModules()`, and `InitTxTypesAndRlpDecoders()` methods. You only need to override the ones your plugin requires. In this basic example, we only override `Init()`.
-:::
-
-To see our plugin in action, let's build it first:
-
-```bash
-dotnet build
-```
-
-Once built, we need to copy the `DemoPlugin.dll` to Nethermind's `plugins` directory and run Nethermind. The output should be similar to the one below:
-
-```text
-24 Jan 18:01:37 | Nethermind is starting up
-...
-24 Jan 18:01:37 | Loading 14 assemblies from ...
-# highlight-start
-24 Jan 18:01:37 | Loading assembly DemoPlugin
-24 Jan 18:01:37 |   Found plugin type DemoPlugin
-# highlight-end
-24 Jan 18:01:37 | Loading assembly Nethermind.Api
-...
-24 Jan 18:01:39 | Detected 17 plugins
-...
-24 Jan 18:01:39 |   EthStats by Nethermind                Enabled
-# highlight-start
-24 Jan 18:01:39 |   Demo plugin by Anonymous              Enabled
-24 Jan 18:01:39 | Hello, world!
-# highlight-end
-...
-```
-
-That's it! We created our very first Nethermind plugin.
-
-## Configuration
-
-As Nethermind is highly configurable, so may its plugins. The same flexible configuration features that Nethermind uses internally are also available to its plugins. That means a plugin can be configured with command line options, environment variables, and configuration files by simply implementing a single interface.
-
-Nethermind loads and runs all the plugins it finds on startup, but it only initializes those whose `Enabled` property returns `true`. This behavior is particularly useful for resource-hungry plugins or those requiring a specific network (chain) to run on. Instead of hardcoding the `Enabled` property to `true` as we did above, a typical approach is to base it on a configuration setting. Let's implement that for our Demo plugin.
-
-All Nethermind configurations must implement the [`IConfig`](https://github.com/NethermindEth/nethermind/blob/master/src/Nethermind/Nethermind.Config/IConfig.cs) interface. It's a 2 step process.
-
-First, we derive a new interface from the `IConfig` and add all the required configuration options as properties. In our case, it's a single boolean property `Enabled`:
-
-```csharp title="IDemoConfig.cs" showLineNumbers
+```csharp title="IDemoConfig.cs"
 using Nethermind.Config;
 
 namespace DemoPlugin;
 
 public interface IDemoConfig : IConfig
 {
-    // The attribute below is optional and serves as documentation
     [ConfigItem(Description = "Whether to enable the Demo plugin.", DefaultValue = "false")]
     bool Enabled { get; set; }
 }
 ```
 
-Second, we implement the interface above as follows:
-
-```csharp title="DemoConfig.cs" showLineNumbers
+```csharp title="DemoConfig.cs"
 namespace DemoPlugin;
 
 public class DemoConfig : IDemoConfig
@@ -143,162 +72,68 @@ public class DemoConfig : IDemoConfig
 }
 ```
 
-That's it for the configuration. Now, let's update our `DemoPlugin` class to use the configuration. Nethermind uses Autofac for [dependency injection](#dependency-injection-and-modules). This means we can inject our configuration interface directly into the plugin's constructor:
+The category name comes from the interface name, without the leading `I` and the trailing `Config`. `IDemoConfig.Enabled` therefore becomes:
 
-```csharp title="DemoPlugin.cs" showLineNumbers
-using Nethermind.Api;
-using Nethermind.Api.Extensions;
+| Source                  | Name                                           |
+| ----------------------- | ---------------------------------------------- |
+| Command line            | `--Demo.Enabled true` or `--demo-enabled true` |
+| Environment variable    | `NETHERMIND_DEMOCONFIG_ENABLED=true`           |
+| JSON configuration file | `{ "Demo": { "Enabled": true } }`              |
 
-namespace DemoPlugin;
+The `ConfigItem` description appears in `nethermind --help`.
 
-// highlight-start
-public class DemoPlugin(IDemoConfig demoConfig) : INethermindPlugin
-// highlight-end
-{
-    public string Name => "Demo plugin";
-    public string Description => "A sample plugin for demo";
-    public string Author => "Anonymous";
+## Write the plugin class
 
-    // highlight-start
-    public bool Enabled => demoConfig.Enabled;
-    // highlight-end
-
-    public Task Init(INethermindApi nethermindApi)
-    {
-        var logger = nethermindApi.LogManager.GetClassLogger();
-        logger.Warn("Hello, world!");
-
-        return Task.CompletedTask;
-    }
-}
-```
-
-The highlighted lines show the key changes. At line 6, we use a [primary constructor](https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/tutorials/primary-constructors) to accept an `IDemoConfig` instance that Nethermind's dependency injection container resolves automatically. At line 13, `Enabled` delegates to the configuration value, so the plugin is only activated when the user enables it.
-
-:::tip
-You can also retrieve configuration via `INethermindApi.Config<T>()` in the `Init()` method:
-
-```csharp
-public Task Init(INethermindApi nethermindApi)
-{
-    var config = nethermindApi.Config<IDemoConfig>();
-    // ...
-}
-```
-
-However, for controlling the `Enabled` property, constructor injection is preferred since `Enabled` is evaluated before `Init()` is called.
-:::
-
-:::warning Important
-The configuration interface name must be in the `I{PluginName}Config` format. In our case, it's `IDemoConfig`.
-:::
-
-The naming convention is crucial for mapping the configuration options. For instance, `IDemoConfig.Enabled` turns into the following configuration options:
-
-- `--demo-enabled` or `--Demo.Enabled` as a command line option
-- `NETHERMIND_DEMOCONFIG_ENABLED` as an environment variable
-- `{ "Demo": { "Enabled": true|false } }` as a JSON in a configuration file
-
-Since now we know what our configuration options are, let's build the project, copy the library to Nethermind's plugins directory, and run Nethermind as we did previously:
-
-```text
-24 Jan 18:01:37 | Nethermind is starting up
-...
-24 Jan 18:01:37 | Loading 14 assemblies from ...
-# highlight-start
-24 Jan 18:01:37 | Loading assembly DemoPlugin
-24 Jan 18:01:37 |   Found plugin type DemoPlugin
-# highlight-end
-24 Jan 18:01:37 | Loading assembly Nethermind.Api
-...
-24 Jan 18:01:39 | Detected 17 plugins
-...
-24 Jan 18:01:39 |   EthStats by Nethermind                Enabled
-# highlight-start
-24 Jan 18:01:39 |   Demo plugin by Anonymous              Disabled
-# highlight-end
-...
-```
-
-There's a slight difference compared to the previous run -- the "Hello, world!" message is gone and the plugin shows as "Disabled". The reason is that the plugin's `Enabled` property returns `false` because `IDemoConfig.Enabled` defaults to `false`. Let's set it to `true` using the command line option as follows:
-
-```bash
-nethermind --demo-enabled
-```
-
-Now we see that our message is back, and the configuration option works as intended! That is how to turn plugins on or off in Nethermind and provide other configuration options.
-
-Last, let's test our plugin configuration documentation defined at line 8 in `IDemoConfig.cs`:
-
-```bash
-nethermind -h
-```
-
-The output should be similar to the following:
-
-```text
-Description:
-
-Usage:
-  nethermind [options]
-
-Options:
-  -?, -h, --help                                              Show help and usage information
-  --version                                                   Show version information
-...
-# highlight-start
-  --demo-enabled, --Demo.Enabled <value>                      Whether to enable the Demo plugin.
-# highlight-end
-  --era-exportdirectory, --Era.ExportDirectory <value>        Directory of archive export.
-  --era-from, --Era.From <value>                              Block number to import/export from.
-...
-```
-
-## Dependency injection and modules
-
-Nethermind uses [Autofac](https://autofac.org/) as its dependency injection (DI) container. Plugins can participate in DI by providing an Autofac `Module` through the `Module` property of `INethermindPlugin`. This is used to register services, override default implementations, and register initialization steps.
-
-Here is an example of a plugin that registers an initialization step:
-
-```csharp title="DemoPlugin.cs" showLineNumbers
+```csharp title="DemoPlugin.cs"
 using Autofac;
 using Autofac.Core;
 using Nethermind.Api.Extensions;
 using Nethermind.Api.Steps;
+using Nethermind.JsonRpc.Modules;
 
 namespace DemoPlugin;
 
 public class DemoPlugin(IDemoConfig demoConfig) : INethermindPlugin
 {
-    public string Name => "Demo plugin";
+    public string Name => "Demo";
     public string Description => "A sample plugin for demo";
     public string Author => "Anonymous";
     public bool Enabled => demoConfig.Enabled;
 
-    // highlight-start
     public IModule Module => new DemoModule();
-    // highlight-end
 }
 
-// highlight-start
 public class DemoModule : Module
 {
     protected override void Load(ContainerBuilder builder)
     {
-        // Register an initialization step
         builder.AddStep(typeof(DemoStep));
+        builder.RegisterSingletonJsonRpcModule<IDemoRpcModule, DemoRpcModule>();
     }
 }
-// highlight-end
 ```
 
-### Initialization steps {#steps}
+Nethermind creates the plugin through dependency injection. A plugin constructor can take `IConfigProvider`, the `ChainSpec`, and any configuration interface, such as `IDemoConfig` here. Nethermind activates only plugins whose `Enabled` property returns `true`, so this plugin stays off until you set `Demo.Enabled`.
 
-Initialization steps allow plugins to hook into Nethermind's startup sequence. Each step implements the [`IStep`](https://github.com/NethermindEth/nethermind/blob/master/src/Nethermind/Nethermind.Api/Steps/IStep.cs) interface and is resolved through Autofac, so its dependencies are injected automatically via the constructor:
+`INethermindPlugin` has these members at 2.3.0:
 
-```csharp title="DemoStep.cs" showLineNumbers
-using System.Threading;
-using System.Threading.Tasks;
+| Member                                               | Default         | Purpose                                                                          |
+| ---------------------------------------------------- | --------------- | -------------------------------------------------------------------------------- |
+| `string Name { get; }`                               | none (required) | Name shown in the startup log.                                                   |
+| `string Description { get; }`                        | none (required) | Short description.                                                               |
+| `string Author { get; }`                             | none (required) | Author shown in the startup log.                                                 |
+| `bool Enabled { get; }`                              | none (required) | Whether the plugin is activated.                                                 |
+| `bool MustInitialize`                                | `false`         | Declared by the interface. The 2.3.0 client does not read it.                    |
+| `IModule? Module`                                    | `null`          | Autofac module that registers the plugin's services, steps and JSON-RPC modules. |
+| `void InitTxTypesAndRlpDecoders(INethermindApi api)` | empty           | Registers custom transaction types and RLP decoders.                             |
+
+Use `Module` to register services and initialization steps. The separate `InitTxTypesAndRlpDecoders` hook remains available for custom transaction types and RLP decoders; Nethermind calls it for each activated plugin. The `Init`, `InitNetworkProtocol` and `InitRpcModules` methods from older releases no longer exist. In the module, `AddStep` registers an initialization step, and `RegisterSingletonJsonRpcModule<IDemoRpcModule, DemoRpcModule>()` registers `DemoRpcModule` as a singleton that serves the `IDemoRpcModule` JSON-RPC methods.
+
+## Add an initialization step {#steps}
+
+A step is a unit of startup work. It implements [`IStep`](https://github.com/NethermindEth/nethermind/blob/2.3.0/src/Nethermind/Nethermind.Api/Steps/IStep.cs) and its constructor dependencies come from the container:
+
+```csharp title="DemoStep.cs"
 using Nethermind.Api.Steps;
 using Nethermind.Logging;
 
@@ -308,202 +143,69 @@ public class DemoStep(ILogManager logManager) : IStep
 {
     public Task Execute(CancellationToken cancellationToken)
     {
-        var logger = logManager.GetClassLogger();
-        logger.Warn("Hello from DemoStep!");
+        ILogger logger = logManager.GetClassLogger<DemoStep>();
+        if (logger.IsInfo) logger.Info("Hello, world!");
 
         return Task.CompletedTask;
     }
 }
 ```
 
-Steps may declare dependencies on other steps to control the startup order using the `RunnerStepDependencies` attribute:
+`IStep` requires `Task Execute(CancellationToken cancellationToken)`. Its `MustInitialize` property defaults to `true`: if the step throws, startup fails. A step whose `MustInitialize` property returns `false` normally logs a warning on failure instead of failing startup. An explicitly selected target step still fails the run. To run a step after other steps, put [`[RunnerStepDependencies(typeof(OtherStep))]`](https://github.com/NethermindEth/nethermind/blob/2.3.0/src/Nethermind/Nethermind.Api/Steps/RunnerStepDependenciesAttribute.cs) on the class.
 
-```csharp
-using Nethermind.Api.Steps;
-using Nethermind.Init.Steps;
+The remaining two files, `IDemoRpcModule.cs` and `DemoRpcModule.cs`, are explained in the [JSON-RPC handler](./samples/json-rpc-handler.md) sample. Add them before you build.
 
-// This step runs after InitializeBlockchain
-[RunnerStepDependencies(typeof(InitializeBlockchain))]
-public class DemoStep(ILogManager logManager) : IStep
-{
-    // ...
-}
+## Build and load the plugin
+
+Build the project:
+
+```bash
+dotnet build
 ```
+
+The build writes `bin/Debug/net11.0/DemoPlugin.dll`. Copy it into the `plugins` directory of your Nethermind installation, then start the node with the plugin enabled:
+
+```bash
+nethermind \
+  -c hoodi \
+  --data-dir /path/to/data \
+  --Demo.Enabled true
+```
+
+At startup, Nethermind loads every `*.dll` in the plugins directory and picks up exported, non-interface types that implement `INethermindPlugin`. It logs each assembly and plugin type it finds, then each plugin as `<Name> by <Author>` with `Enabled` or `Disabled`. With `Demo.Enabled` set, the `Demo by Anonymous` line says `Enabled` and the step logs `Hello, world!`.
+
+:::note
+The plugins directory defaults to `plugins` next to the executable. [`--plugins-dir`](../../fundamentals/command-line.md#runner-options) points Nethermind at another directory instead. Nethermind then no longer reads the original `plugins` directory, so copy the bundled plugin DLLs there as well.
+:::
+
+## Plugin order and consensus plugins
+
+[`Plugin.PluginOrder`](../../fundamentals/configuration.md) sets the order in which Nethermind sorts plugin types before it creates them. Each entry is matched case-insensitively against the plugin's class name with the `Plugin` suffix: the entry `Demo` matches the class `DemoPlugin`. Listed plugins come first, in list order. The rest follow in alphabetical order of class name. The default list is `HealthChecks, Clique, Aura, Ethash, Optimism, Shutter, Taiko, AuRaMerge, Merge, Flashbots, MEV, Hive`.
+
+[`IConsensusPlugin`](https://github.com/NethermindEth/nethermind/blob/2.3.0/src/Nethermind/Nethermind.Api/Extensions/IConsensusPlugin.cs) extends `INethermindPlugin` for consensus engines. Only one consensus plugin can be enabled at a time. `IConsensusWrapperPlugin` no longer exists.
 
 ## Debugging
 
-As your code grows more complex and sophisticated, you may want to debug it at some point. These are the two ways to do that:
+To debug only your plugin, start Nethermind with the plugin in its `plugins` directory and attach your IDE's debugger to the running process:
 
-- [Attaching the debugger to the Nethermind process](#debug-attach)
-- [Debugging the plugin together with the Nethermind codebase](#debug-codebase)
+- [Attach to a running process with Visual Studio](https://learn.microsoft.com/en-us/visualstudio/debugger/attach-to-running-processes-with-the-visual-studio-debugger)
+- [Attach to a process with JetBrains Rider](https://www.jetbrains.com/help/rider/attach-to-process.html)
 
-### Attaching to process {#debug-attach}
-
-This approach is preferable if you focus on your plugin only and don't need to debug the Nethermind codebase.
-
-:::info
-This guide assumes you already have installed Nethermind. If you haven't, [install](../../get-started/installing-nethermind.md) it before moving on.
-:::
-
-We recommend using Visual Studio or JetBrains Rider as a debugger on Windows. On Linux and macOS, we recommend JetBrains Rider. While Visual Studio Code can also attach to and debug processes, it [does not support](https://github.com/dotnet/vscode-csharp/wiki/Troubleshoot-loading-the-.NET-Debug-Services#error-cause-1-net-debugging-services-library-file-is-missing) debugging the "SingleFile" .NET distributions that Nethermind distributives are.
-
-:::tip
-You may want to check out the following before moving on:
-
-- [Attach to process with Visual Studio](https://learn.microsoft.com/en-us/visualstudio/debugger/attach-to-running-processes-with-the-visual-studio-debugger)
-- [Attach to process with JetBrains Rider](https://www.jetbrains.com/help/rider/attach-to-process.html)
-
-:::
-
-Before attaching the debugger to the Nethermind process, we need to ensure Nethermind will pick up our plugin. There are two ways:
-
-- Run Nethermind with the [`--plugins-dir`](../../fundamentals/configuration.md#plugins-dir) command line option set to the output directory of the plugin project. We recommend copying the other bundled plugins from the original `plugins` directory to the new destination as you may be required depending on your use case.
-- Set the plugin project output to the Nethermind's `plugins` directory.
-
-Either of the above approaches will ensure Nethermind loads our plugin with the latest changes automatically. The following video demonstrates what the debugging process looks like:
-
-<p>
-  <video disablePictureInPicture controls controlsList="nodownload noremoteplayback" preload="metadata" width="100%">
-    <source media="(prefers-color-scheme: dark)" src="https://github.com/user-attachments/assets/267904d4-444e-4eac-91c2-bd76c796c6f3" type="video/mp4" />
-    <source media="(prefers-color-scheme: light)" src="https://github.com/user-attachments/assets/a854a649-759c-45f1-8727-8daf382fb043" type="video/mp4" />
-  </video>
-</p>
-
-### Debugging with Nethermind codebase {#debug-codebase}
-
-Another way to debug plugins is to debug them along with the Nethermind codebase. That requires obtaining the Nethermind source code and debugging it with the IDE of your choice. Visual Studio and JetBrains Rider are the most popular choices. Let's try that with our `DemoPlugin` example.
-
-#### Step 1: Clone the Nethermind repo {#debug-codebase-step-1}
-
-We highly recommend cloning a stable version of the codebase to avoid any unwanted behavior on debugging. Usually, it's the [latest](https://github.com/NethermindEth/nethermind/releases/latest) released version of Nethermind. For example, the command below clones Nethermind v1.30.0:
+To step through Nethermind code as well, build the client from the release tag (see [Building from source](../building-from-source.md)):
 
 ```bash
-git clone -b "1.30.0" --depth 1 https://github.com/nethermindeth/nethermind.git
+git clone -b 2.3.0 --depth 1 --recursive https://github.com/NethermindEth/nethermind.git
 ```
 
-#### Step 2: Configure the startup project {#debug-codebase-step-2}
-
-In the repo's root directory, open the `src/Nethermind/Nethermind.slnx` and set the `Nethermind.Runner` as a startup project. That is the Nethermind's executable that handles everything, including plugins.
-
-#### Step 3: Add the plugin project to the solution {#debug-codebase-step-3}
-
-Add the `DemoPlugin` project to the solution to have everything in one place. Then, let's set the `DemoPlugin` project output to Nethermind's `plugins` directory so the latest changes are always available for `Nethermind.Runner` to pick up. Add the following to the `DemoPlugin.csproj`:
-
-```xml
-<PropertyGroup>
-  <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-  <OutputPath>$(SolutionDir)/artifacts/bin/Nethermind.Runner/debug/plugins</OutputPath>
-</PropertyGroup>
-```
-
-#### Step 4: Configure build dependencies {#debug-codebase-step-4}
-
-Last, let's configure build dependencies so that launching `Nethermind.Runner` automatically builds our `DemoPlugin` with its latest changes, so you don't need to build the plugin separately each time before launching the debugger. With this said, we need to make the `Nethermind.Runner` project depend on the `DemoPlugin` project. See how to configure project dependencies below:
-
-- [Project dependencies in Visual Studio](https://learn.microsoft.com/en-us/visualstudio/ide/how-to-create-and-remove-project-dependencies#to-assign-dependencies-to-projects)
-- [Project dependencies in JetBrains Rider](https://www.jetbrains.com/help/rider/Architecture__Project_Dependencies_Exploration.html)
-
-<details>
-<summary>IDE-agnostic workaround</summary>
-
-If your IDE doesn't provide project dependency configuration, you can achieve that functionality by referencing the `DemoPlugin` project from the `Nethermind.Runner` project. Run the following from `src/Nethermind`:
-
-```bash
-dotnet add ./Nethermind.Runner reference path/to/DemoPlugin.csproj
-```
-
-Then, in the `Nethermind.Runner.csproj`, find the reference to `DemoPlugin` and disable the reference output as follows:
-
-```xml title="Nethermind.Runner.csproj"
-...
-<ProjectReference Include="path/to/DemoPlugin.csproj">
-<!--highlight-start-->
-  <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
-<!--highlight-end-->
-</ProjectReference>
-...
-```
-
-Thus, the `DemoPlugin` won't be included in the output of `Nethermind.Runner`. This is important to avoid dependency conflicts.
-
-</details>
-
-#### Launching the debugger {#debug-codebase-launch}
-
-Now, we're ready to launch the debugger and check the Nethermind logs for our plugin. You may notice that the "Hello, world!" message is missing, although Nethermind logs show the plugin is loaded. That's because we made it configurable with the `Demo.Enabled` option, which is `false` by default. Let's set it to `true`.
-
-The launch configurations of `Nethermind.Runner` are defined in [`launchSettings.json`](https://github.com/NethermindEth/nethermind/blob/master/src/Nethermind/Nethermind.Runner/Properties/launchSettings.json). For instance, if we launch it with Hoodi, we set our `Demo.Enabled` configuration option as follows:
-
-<Tabs groupId="usage">
-  <TabItem value="cli" label="CLI">
-  ```json title="launchSettings.json"
-  ...
-  "Hoodi": {
-    "commandName": "Project",
-  // highlight-start
-    "commandLineArgs": "-c hoodi --data-dir .data --demo-enabled",
-  // highlight-end
-    "environmentVariables": {
-      "ASPNETCORE_ENVIRONMENT": "Development"
-    }
-  },
-  ...
-  ```
-  </TabItem>
-  <TabItem value="env" label="Environment variable">
-  ```json title="launchSettings.json"
-  ...
-  "Hoodi": {
-    "commandName": "Project",
-    "commandLineArgs": "-c hoodi --data-dir .data",
-    "environmentVariables": {
-      "ASPNETCORE_ENVIRONMENT": "Development",
-  // highlight-start
-      "NETHERMIND_DEMOCONFIG_ENABLED": "true"
-  // highlight-end
-    }
-  },
-  ...
-  ```
-  </TabItem>
-  </Tabs>
-
-Now, if we launch the debugger with Hoodi, we will see our "Hello, world!" message again!
-
-## Plugin types
-
-Nethermind defines the following plugin types derived from [`INethermindPlugin`][inethermindplugin] intended for specific functionality:
-
-- #### [`IConsensusPlugin`](https://github.com/NethermindEth/nethermind/blob/master/src/Nethermind/Nethermind.Api/Extensions/IConsensusPlugin.cs)
-
-  Plugins of this type provide support for consensus algorithms by implementing the block producer factory interfaces. Only one `IConsensusPlugin` can be active at a time. For example, see the [`OptimismPlugin`][optimismplugin] or [`EthashPlugin`](https://github.com/NethermindEth/nethermind/blob/master/src/Nethermind/Nethermind.Consensus.Ethash/EthashPlugin.cs).
-
-- #### [`IConsensusWrapperPlugin`](https://github.com/NethermindEth/nethermind/blob/master/src/Nethermind/Nethermind.Api/Extensions/IConsensusWrapperPlugin.cs)
-
-  Plugins of this type extend or change the handling of the Ethereum PoS consensus algorithm by wrapping the block production pipeline. For example, see the [`MergePlugin`](https://github.com/NethermindEth/nethermind/blob/master/src/Nethermind/Nethermind.Merge.Plugin/MergePlugin.cs) or [`ShutterPlugin`](https://github.com/NethermindEth/nethermind/blob/master/src/Nethermind/Nethermind.Shutter/ShutterPlugin.cs).
-
-### INethermindPlugin reference {#plugin-interface}
-
-The [`INethermindPlugin`][inethermindplugin] interface has the following members. Properties `Name`, `Description`, `Author`, and `Enabled` are required. All methods have default (empty) implementations.
-
-| Member                                      | Description                                                                                                                                                                                                 |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Name`                                      | The display name of the plugin.                                                                                                                                                                             |
-| `Description`                               | A brief description of the plugin.                                                                                                                                                                          |
-| `Author`                                    | The author of the plugin.                                                                                                                                                                                   |
-| `Enabled`                                   | Whether the plugin is enabled. Only enabled plugins are initialized.                                                                                                                                        |
-| `MustInitialize`                            | If `true`, Nethermind will not start if this plugin's initialization fails. Defaults to `false`.                                                                                                            |
-| `Module`                                    | An optional Autofac [`IModule`](https://autofac.readthedocs.io/en/latest/configuration/modules.html) for registering services and [initialization steps](#steps) with the DI container. Defaults to `null`. |
-| `Init(INethermindApi)`                      | The main initialization entry point. Called after the DI container is built.                                                                                                                                |
-| `InitNetworkProtocol()`                     | Initializes the network stack.                                                                                                                                                                              |
-| `InitRpcModules()`                          | Initializes the JSON-RPC modules.                                                                                                                                                                           |
-| `InitTxTypesAndRlpDecoders(INethermindApi)` | Registers custom transaction types and RLP decoders.                                                                                                                                                        |
+Open `src/Nethermind/Nethermind.slnx`, set `Nethermind.Runner` as the startup project, copy `DemoPlugin.dll` into the `plugins` directory of the runner's build output, and start the debugger with `--Demo.Enabled true` in the launch arguments.
 
 ## Samples
 
 - [JSON-RPC handler](./samples/json-rpc-handler.md)
-- _More to be added later_
+- In-tree plugins at 2.3.0 are working examples. [`HealthChecksPlugin.cs`](https://github.com/NethermindEth/nethermind/blob/2.3.0/src/Nethermind/Nethermind.HealthChecks/HealthChecksPlugin.cs) registers services, a JSON-RPC module and two steps in one module.
 
-[inethermindplugin]: https://github.com/NethermindEth/nethermind/blob/master/src/Nethermind/Nethermind.Api/Extensions/INethermindPlugin.cs
-[optimismplugin]: https://github.com/NethermindEth/nethermind/blob/master/src/Nethermind/Nethermind.Optimism/OptimismPlugin.cs
-[taikoplugin]: https://github.com/NethermindEth/nethermind/blob/master/src/Nethermind/Nethermind.Taiko/TaikoPlugin.cs
+[inethermindplugin]: https://github.com/NethermindEth/nethermind/blob/2.3.0/src/Nethermind/Nethermind.Api/Extensions/INethermindPlugin.cs
+
+_Last verified: Nethermind 2.3.0_
+
+<!-- facts: OPS-0001, OPS-0002, PLG-0001, PLG-0002, PLG-0003, PLG-0006, PLG-0009, PLG-0010, PLG-0014, PLG-0017, PLG-0018, PLG-0019, PLG-0025, PLG-0026, PLG-0027, CLI-0593, CLI-0818, CLI-0001, OPS-0136, CFG-0523, NEW-W1DevMonitoring-0001, NEW-W1DevMonitoring-0002, NEW-W1DevMonitoring-0003, NEW-W1DevMonitoring-0004, NEW-W1DevMonitoring-0005, NEW-W1DevMonitoring-0006, NEW-W1DevMonitoring-0007, NEW-W1DevMonitoring-0012, NEW-W1DevMonitoring-0013, NEW-W1DevMonitoring-0039, NEW-W1DevMonitoring-0040, NEW-W1DevMonitoring-0041, NEW-W1DevMonitoring-0042, NEW-W1DevMonitoring-0043, NEW-W1DevMonitoring-0052, exec:plugin-sample/build.log -->

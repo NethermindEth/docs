@@ -1,190 +1,127 @@
 ---
 title: Local development node
-description: Run one Nethermind node with the Spaceneth configuration for local development. No consensus client and no peers are necessary.
+description: Run Spaceneth with known development accounts, local JSON-RPC, automatic block production, and optional persistent storage.
 sidebar_position: 1
 ---
 
-import Tabs from "@theme/Tabs";
-import TabItem from "@theme/TabItem";
+Use the `spaceneth` preset for local application development. It enables an unsecured development wallet and block production, with networking and synchronization disabled. The chain ID is `99` (`0x63`).
 
-Use the `spaceneth` configuration to run one Nethermind node on your computer for development and tests.
-This mode is similar to the `--dev` mode of other execution clients:
+For a multi-node network, use [Private networks](../fundamentals/private-networks.md).
 
-- You do not need a consensus client.
-- The node does not connect to peers and does not sync.
-- The node makes a new block when a transaction is in the transaction pool.
-- Ten development accounts have funds, and the node keeps their keys.
-
-To run a multi-node private network with consensus clients, see [Private networks](../fundamentals/private-networks.md).
+:::danger
+Development accounts have known keys. Never fund them on a public network, and do not expose this node's signing RPC to untrusted callers.
+:::
 
 ## Start the node
 
-<Tabs groupId="install">
-<TabItem value="docker" label="Docker">
+With a standalone installation:
 
 ```bash
-docker run -it -p 127.0.0.1:8545:8545 \
-  nethermind/nethermind \
-  -c spaceneth \
-  --jsonrpc-host 0.0.0.0
+nethermind --config spaceneth --data-dir /var/lib/nethermind-dev
 ```
 
-The configuration binds the JSON-RPC server to `127.0.0.1`.
-In a container, the `--jsonrpc-host 0.0.0.0` option is necessary to make the JSON-RPC server available from the host.
-The `127.0.0.1:` prefix of the `-p` option makes the port available only on your computer, not on your network.
-
-</TabItem>
-<TabItem value="standalone" label="Standalone">
+Or use Docker with `--init` for clean container shutdown, publishing JSON-RPC only on the host's loopback interface:
 
 ```bash
-nethermind \
-  -c spaceneth \
-  --data-dir path/to/data/dir
+docker run --init --rm -it -p 127.0.0.1:8545:8545 \
+  nethermind/nethermind:2.3.0 \
+  --config spaceneth \
+  --JsonRpc.Host 0.0.0.0
 ```
 
-Use a data directory that you can write to. The node keeps its logs and keystore in this directory.
-For more info, see [`--data-dir`](../fundamentals/configuration.md#data-dir).
-
-</TabItem>
-</Tabs>
-
-The JSON-RPC server is at `http://localhost:8545`.
-
-:::warning
-Use this mode only for development. The development accounts have known private keys, and the JSON-RPC server can sign transactions for them.
-:::
+The preset binds JSON-RPC to `127.0.0.1:8545`. The container example changes the application's bind address while restricting the host's published port to loopback. Use `http://127.0.0.1:8545` for the examples below.
 
 ## Default settings
 
-- **Chain ID:** `99` (`0x63`)
-- **Hard fork rules:** Prague from the genesis block
-- **Block gas limit:** `16777216`
-- **JSON-RPC namespaces:** `admin`, `debug`, `eth`, `evm`, `health`, `net`, `parity`, `personal`, `proof`, `subscribe`, `trace`, `txpool`, `web3`
-- **Transaction pool size:** 128 transactions
+| Setting                        | Value                              |
+| ------------------------------ | ---------------------------------- |
+| Chain ID                       | `99`                               |
+| Development wallet             | Enabled, unsecured, kept in memory |
+| Networking and synchronization | Disabled                           |
+| Transaction pool capacity      | `128`                              |
+| Blob transactions              | Disabled                           |
+| `Mining.Enabled`               | `true`                             |
+| Database mode                  | In memory                          |
 
-To change these settings, use the [configuration options](../fundamentals/configuration.md). For example, use [`--jsonrpc-enabledmodules`](../fundamentals/configuration.md#jsonrpc-enabledmodules) to set the JSON-RPC namespaces.
+The preset enables `eth`, `personal`, and `evm`, among other namespaces. Restrict [JSON-RPC namespaces](../interacting/json-rpc-server.md) if your development environment does not need the full preset.
 
 ## Development accounts
 
-The genesis block gives 1,000,000 ETH to each of the accounts below.
-The node keeps these accounts unlocked, and `eth_accounts` returns them.
-Thus, you can send transactions from them with `eth_sendTransaction`.
-The private keys are the numbers from 1 to 10 as 32-byte values.
+The wallet creates `10` unlocked accounts by default, all funded with 1,000,000 ETH in the Spaceneth genesis. Their private keys run from the 32-byte encoding of `1` through `10`, incrementing the last byte. The first two accounts are:
 
-```text
-Address:     0x7e5f4552091a69125d5dfcb7b8c2659029395bdf
-Private key: 0x0000000000000000000000000000000000000000000000000000000000000001
+| Address                                      | Development key                                                      | Genesis balance |
+| -------------------------------------------- | -------------------------------------------------------------------- | --------------- |
+| `0x7e5f4552091a69125d5dfcb7b8c2659029395bdf` | `0x0000000000000000000000000000000000000000000000000000000000000001` | 1,000,000 ETH   |
+| `0x2b5ad5c4795c026514f8317c7a215e218dccd6cf` | `0x0000000000000000000000000000000000000000000000000000000000000002` | 1,000,000 ETH   |
 
-Address:     0x2b5ad5c4795c026514f8317c7a215e218dccd6cf
-Private key: 0x0000000000000000000000000000000000000000000000000000000000000002
-
-Address:     0x6813eb9362372eef6200f3b1dbc3f819671cba69
-Private key: 0x0000000000000000000000000000000000000000000000000000000000000003
-
-Address:     0x1eff47bc3a10a45d4b230b5d10e37751fe6aa718
-Private key: 0x0000000000000000000000000000000000000000000000000000000000000004
-
-Address:     0xe1ab8145f7e55dc933d51a18c793f901a3a0b276
-Private key: 0x0000000000000000000000000000000000000000000000000000000000000005
-
-Address:     0xe57bfe9f44b819898f47bf37e5af72a0783e1141
-Private key: 0x0000000000000000000000000000000000000000000000000000000000000006
-
-Address:     0xd41c057fd1c78805aac12b0a94a405c0461a6fbb
-Private key: 0x0000000000000000000000000000000000000000000000000000000000000007
-
-Address:     0xf1f6619b38a98d6de0800f1defc0a6399eb6d30c
-Private key: 0x0000000000000000000000000000000000000000000000000000000000000008
-
-Address:     0xf7edc8fa1ecc32967f827c9043fcae6ba73afa5c
-Private key: 0x0000000000000000000000000000000000000000000000000000000000000009
-
-Address:     0x4cceba2d7d2b4fdce4304d3e09a1fea9fbeb1528
-Private key: 0x000000000000000000000000000000000000000000000000000000000000000a
-```
-
-## Block production
-
-The node checks the transaction pool every 200 ms.
-If the pool has a transaction, the node makes a new block with that transaction.
-Each block contains one transaction only.
-If the pool is empty, the node does not make blocks.
-
-To make an empty block, call `evm_mine`:
+Query the wallet's accounts:
 
 ```bash
-curl localhost:8545 \
-  -X POST \
-  -H "Content-Type: application/json" \
-  --data '{"jsonrpc":"2.0","id":1,"method":"evm_mine","params":[]}'
+curl -fsS http://127.0.0.1:8545 \
+  -H 'Content-Type: application/json' \
+  --data '{"jsonrpc":"2.0","id":1,"method":"eth_accounts","params":[]}'
 ```
 
 ## Send a transaction
 
-With [Foundry](https://getfoundry.sh) `cast`, sign the transaction with a development key:
+Let the development wallet sign a transfer:
 
 ```bash
-cast send \
-  --rpc-url http://localhost:8545 \
-  --private-key 0x0000000000000000000000000000000000000000000000000000000000000001 \
-  0x2b5ad5c4795c026514f8317c7a215e218dccd6cf \
-  --value 1ether
-```
-
-With `curl`, let the node sign the transaction with `eth_sendTransaction`:
-
-```bash
-curl localhost:8545 \
-  -X POST \
-  -H "Content-Type: application/json" \
+curl -fsS http://127.0.0.1:8545 \
+  -H 'Content-Type: application/json' \
   --data '{
-    "jsonrpc": "2.0",
-    "id": 1,
-    "method": "eth_sendTransaction",
-    "params": [{
-      "from": "0x7e5f4552091a69125d5dfcb7b8c2659029395bdf",
-      "to": "0x2b5ad5c4795c026514f8317c7a215e218dccd6cf",
-      "value": "0xde0b6b3a7640000",
-      "gas": "0x5208",
-      "maxFeePerGas": "0x3b9aca00",
-      "maxPriorityFeePerGas": "0x1"
+    "jsonrpc":"2.0",
+    "id":1,
+    "method":"eth_sendTransaction",
+    "params":[{
+      "from":"0x7e5f4552091a69125d5dfcb7b8c2659029395bdf",
+      "to":"0x2b5ad5c4795c026514f8317c7a215e218dccd6cf",
+      "value":"0xde0b6b3a7640000",
+      "gas":"0x5208",
+      "maxFeePerGas":"0x3b9aca00",
+      "maxPriorityFeePerGas":"0x1"
     }]
   }'
 ```
 
-:::note
-With `eth_sendTransaction`, always set the `gas` and fee fields:
+## Block production
 
-- If `gas` is not set, the node rejects the transaction because its gas limit is more than the block gas limit.
-- If the fee fields are not set, the fee is 0. The transaction stays in the pool because its fee is less than the base fee.
+Block production has two triggers: every `200` ms while the transaction pool is not empty, and a manual trigger.
 
-:::
+A pool-triggered block is dropped if it has no transactions and does not lower the base fee. Manually requested blocks are always kept.
+
+To request a block:
+
+```bash
+curl -fsS http://127.0.0.1:8545 \
+  -H 'Content-Type: application/json' \
+  --data '{"jsonrpc":"2.0","id":1,"method":"evm_mine","params":[]}'
+```
 
 ## Data persistence
 
-The `spaceneth` configuration keeps all data in memory.
-When the node stops, it loses all blocks and state. On the next start, the chain starts again from the genesis block.
+`spaceneth` uses `DiagnosticMode=MemDb`. Use `spaceneth_persistent`, which sets `Init.DiagnosticMode=None`, to store the database on disk. With `--data-dir`, the database is created under `<data-dir>/spaceneth_db`; the command below uses `/var/lib/nethermind-dev/spaceneth_db`.
 
-To keep the data between restarts, use the `spaceneth_persistent` configuration.
-It has the same chain and accounts, but it keeps the database on the disk in the `spaceneth_db` directory of the data directory.
-It also does not enable the `health` JSON-RPC namespace.
+The persistent preset also selects `spaceneth_persistent.log`, omits the `Health` RPC module, and leaves `Merge.Enabled` at its default `true` instead of overriding it to `false`. Both presets use the same chainspec and unsecured in-memory development wallet, disable networking and synchronization, and set `Mining.Enabled=true`.
 
-For example, with Docker and a named volume:
+Both use the `NethDev` seal engine, which keeps the Merge plugin disabled regardless of `Merge.Enabled`. Automatic development block production and `evm_mine` work in both presets without a consensus client or Engine port; the Merge plugin's Engine-endpoint startup check does not apply.
 
 ```bash
-docker run -it -p 127.0.0.1:8545:8545 \
-  -v nethermind-dev:/data \
-  nethermind/nethermind \
-  -c spaceneth_persistent \
-  --data-dir /data \
-  --jsonrpc-host 0.0.0.0
+nethermind --config spaceneth_persistent --data-dir /var/lib/nethermind-dev
 ```
 
-To start a new chain, delete the `spaceneth_db` directory.
-With the Docker example above, delete the volume with `docker volume rm nethermind-dev`.
+For Docker, keep the data directory on a named volume:
 
-## Limitations
+```bash
+docker run --init --rm -it -p 127.0.0.1:8545:8545 \
+  -v nethermind-dev:/data \
+  nethermind/nethermind:2.3.0 \
+  --config spaceneth_persistent \
+  --data-dir /data \
+  --JsonRpc.Host 0.0.0.0
+```
 
-- The node has no peers. You cannot connect other nodes to it.
-- Blob transactions are not supported.
-- The chain uses the Prague rules. Osaka (Fusaka) is not enabled.
+Stop the node and back up anything you need before deleting its development database to start a new chain.
+
+_Last verified: Nethermind 2.3.0_
+<!-- facts: NET-0277, NET-0279, NET-0281, NET-0283, CFG-0522, OPS-0019, OPS-0021, CLI-0001, CLI-0003, CLI-0415, RPC-0227, RPC-0228, RPC-0355, RPC-0356, RPC-0373, RPC-0374, RPC-0636, SP-0067, NEW-W1GetStarted-0009, NEW-W1Fundamentals-0011, NEW-W1Fundamentals-0012, NEW-W1Fundamentals-0013, NEW-W1Fundamentals-0014, exec:s1-help.txt, exec:rpc-examples/page-bugs.md -->

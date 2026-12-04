@@ -1,69 +1,42 @@
 ---
 title: Installing Nethermind
 sidebar_position: 2
+description: Install Nethermind 2.3.0 from a package manager, a release zip, or a Docker image, and choose where it stores its data.
 ---
 
-import Tabs from "@theme/Tabs";
-import TabItem from "@theme/TabItem";
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
-Nethermind can be installed in several ways:
+You can install Nethermind 2.3.0 in four ways:
 
-- [Via a package manager](#package-managers)
-- [As a standalone download](#standalone-downloads)
+- [With a package manager](#package-managers)
+- [From a release zip](#release-zips)
 - [As a Docker container](#docker-container)
-- [By building from source code](../developers/building-from-source.md)
+- [By building from source](../developers/building-from-source.md)
 
-## Prerequisites
-
-:::info
-Does not apply to Docker distributions.
-:::
-
-Before installing Nethermind, your specific platform might need the following prerequisites.
-
-<Tabs groupId="os">
-<TabItem value="linux" label="Linux">None</TabItem>
-<TabItem value="windows" label="Windows">
-
-Although the modern versions of Windows are bundled with a recent version of [Microsoft Visual C++ Redistributable](https://aka.ms/vcredist), in some cases, it may need an update:
-
-```powershell
-winget install --id Microsoft.VCRedist.2015+.x64
-```
-
-</TabItem>
-<TabItem value="macos" label="macOS">None</TabItem>
-</Tabs>
+Before you start, check the [system requirements](system-requirements.md).
 
 ## Package managers
 
-Package managers are the easiest and fastest way of installing Nethermind.
+The package publishing workflow runs when a GitHub release is published. It updates the Launchpad PPA, the Windows Package Manager (winget) package, and the Homebrew formula.
 
 <Tabs groupId="os">
 <TabItem value="linux" label="Linux">
 
-On Ubuntu and other Linux distros supporting PPA, Nethermind can be installed via Launchpad PPA.
-
-First, add the Nethermind repository:
+Add the Nethermind PPA and install the `nethermind` package:
 
 ```bash
 sudo add-apt-repository ppa:nethermindeth/nethermind
-
-# If the command is not found, run
-# sudo apt-get install software-properties-common
-```
-
-Then, install Nethermind as follows:
-
-```bash
 sudo apt-get update
 sudo apt-get install nethermind
 ```
 
+If `add-apt-repository` is not found, install it with `sudo apt-get install software-properties-common`.
+
+The PPA package is built for Ubuntu `jammy` and copied to `noble` and `resolute`, for `amd64` and `arm64`.
+
 </TabItem>
 <TabItem value="windows" label="Windows">
-
-On Windows, Nethermind can be installed via Windows Package Manager as follows:
 
 ```powershell
 winget install --id Nethermind.Nethermind -e
@@ -72,90 +45,87 @@ winget install --id Nethermind.Nethermind -e
 </TabItem>
 <TabItem value="macos" label="macOS">
 
-On macOS, Nethermind can be installed via Homebrew.
-
-First, add the Nethermind repository:
-
 ```bash
 brew tap nethermindeth/nethermind
-```
-
-Then, install Nethermind as follows:
-
-```bash
 brew install nethermind
 ```
 
 </TabItem>
 </Tabs>
 
-For further instructions, see [Running a node](running-node/running-node.md).
+The repository also provides a Nix flake. Its default package is `nethermind`.
 
-## Standalone downloads
+## Release zips
 
-Standalone downloads give users more flexibility by allowing them to install a specific version of Nethermind, choose the installation location, and prevent automatic updates.
+Each [GitHub release](https://github.com/NethermindEth/nethermind/releases/tag/2.3.0) includes zip packages for these platforms:
 
-Standalone downloads are available on [GitHub Releases](https://github.com/NethermindEth/nethermind/releases) as ZIP archives for x86-64 and AArch64 (ARM64) CPU architectures for Linux, Windows, and macOS.
+- `linux-x64`, `linux-arm64`
+- `macos-x64`, `macos-arm64`
+- `windows-x64`, `windows-arm64`
 
-### Signatures
+The files are named `nethermind-<version>-<commit>-<os>-<arch>.zip`, where `<commit>` is the first 8 characters of the release commit SHA. For example, `nethermind-2.3.0-8b187c8c-linux-x64.zip`. Each package is a self-contained, single-file build that bundles the .NET runtime, so you don't need to install .NET. The native libraries that .NET itself depends on must still be present on the system.
 
-Each release includes a `SHA256SUMS` file with the checksums of all packages and its OpenPGP signature, `SHA256SUMS.asc`, signed with the following key: [`AD12 7976 5093 C675 9CD8  A400 24A7 7461 6F1E 617E`](https://keyserver.ubuntu.com/pks/lookup?search=24A774616F1E617E&fingerprint=on&op=index)
+### Verify a download
 
-To verify a package, download both files next to it, import the signing key, verify the checksums, and check the package against them:
+Each release includes:
 
-```bash
-gpg --keyserver keyserver.ubuntu.com --recv-keys 24A774616F1E617E
-gpg --verify SHA256SUMS.asc SHA256SUMS
-sha256sum -c --ignore-missing SHA256SUMS
+- `SHA256SUMS`: the SHA-256 checksums of the six zip packages.
+- `SHA256SUMS.asc`: a detached OpenPGP signature of `SHA256SUMS`. The zip packages are not signed individually.
+- A GitHub build provenance attestation for each package listed in `SHA256SUMS`.
+
+The release signing key has this fingerprint:
+
+```text
+AD12 7976 5093 C675 9CD8  A400 24A7 7461 6F1E 617E
 ```
 
-On macOS, use `shasum -a 256` instead of `sha256sum`.
+Download `SHA256SUMS` and `SHA256SUMS.asc` next to the package, then:
 
-Each package also has a build provenance attestation, which the [GitHub CLI](https://cli.github.com) verifies:
-
-```bash
-gh attestation verify nethermind-<version>-<commit>-linux-x64.zip --repo NethermindEth/nethermind
-```
-
-### Configuring as a Linux service
-
-Installing Nethermind as a Linux `systemd` service takes just a few simple steps:
-
-1. Create a separate user and group for Nethermind and configure them as follows:
+1. Import the release signing key into your GnuPG keyring, and confirm that its fingerprint matches the one above.
+2. Verify the signature of the checksum file. Check that the output reports a good signature from the key with that fingerprint:
 
    ```bash
-   # Create a new user and group
-   sudo useradd -m -s /bin/bash nethermind
-
-   # Increase the maximum number of open files
-   sudo bash -c 'echo "nethermind soft nofile 100000" > /etc/security/limits.d/nethermind.conf'
-   sudo bash -c 'echo "nethermind hard nofile 100000" >> /etc/security/limits.d/nethermind.conf'
-
-   # Switch to the nethermind user
-   sudo su -l nethermind
-
-   # Create required directories
-   # Note that the home directory (~) is now /home/nethermind
-   mkdir ~/bin
-   mkdir ~/data
+   gpg --verify SHA256SUMS.asc SHA256SUMS
    ```
 
-2. [Download Nethermind](#standalone-downloads) and extract the package contents to the `~/bin` directory created in the previous step.
-3. Configure Nethermind options in the `~/.env` file:
+3. Check the package against the checksums:
 
-   ```bash title="~/.env"
-   # Required
+   ```bash
+   sha256sum -c --ignore-missing SHA256SUMS
+   ```
+
+   On macOS, use `shasum -a 256 -c --ignore-missing SHA256SUMS`.
+
+To verify the build provenance with the [GitHub CLI](https://cli.github.com), run:
+
+```bash
+gh attestation verify nethermind-2.3.0-8b187c8c-linux-x64.zip --repo NethermindEth/nethermind
+```
+
+### Run as a Linux service
+
+These steps install a release zip as a `systemd` service.
+
+1. Create a user for Nethermind and the directories it uses:
+
+   ```bash
+   sudo useradd -m -s /bin/bash nethermind
+   sudo -u nethermind mkdir -p /home/nethermind/bin /home/nethermind/data
+   ```
+
+2. [Download a release zip](#release-zips) and extract it into `/home/nethermind/bin`.
+3. Create `/home/nethermind/.env` with the preset to run:
+
+   ```bash title="/home/nethermind/.env"
    NETHERMIND_CONFIG="mainnet"
-
-   # Optional
    NETHERMIND_HEALTHCHECKSCONFIG_ENABLED="true"
    ```
 
-   For available options, see [Configuration](../fundamentals/configuration.md).
+   `NETHERMIND_CONFIG` selects the preset when you don't pass `-c`. Other options use the form `NETHERMIND_<CLASS>_<KEY>` in upper case, where `<CLASS>` is normally `<CATEGORY>CONFIG`, for example `NETHERMIND_JSONRPCCONFIG_ENABLED`. See [Configuration](../fundamentals/configuration.md).
 
-4. Create the `~/nethermind.service` unit file:
+4. Create `/etc/systemd/system/nethermind.service`:
 
-   ```ini title="~/nethermind.service"
+   ```ini title="/etc/systemd/system/nethermind.service"
    [Unit]
    Description=Nethermind node
    Documentation=https://docs.nethermind.io
@@ -168,100 +138,135 @@ Installing Nethermind as a Linux `systemd` service takes just a few simple steps
    WorkingDirectory=/home/nethermind
    ExecStart=/home/nethermind/bin/nethermind --data-dir /home/nethermind/data
    Restart=on-failure
-   LimitNOFILE=1000000
 
    [Install]
-   WantedBy=default.target
+   WantedBy=multi-user.target
    ```
 
-5. Finally, set up the Linux service:
+5. Load and start the service:
 
    ```bash
-   # Move the unit file to the systemd directory
-   sudo mv nethermind.service /etc/systemd/system
-
-   # Reload the systemd daemon
    sudo systemctl daemon-reload
-
-   # Start the service
-   sudo systemctl start nethermind
-
-   # Optionally, enable the service to start on boot
-   sudo systemctl enable nethermind
+   sudo systemctl enable --now nethermind
    ```
 
-Done! To ensure the service is up and running, check its status as follows:
+Check the service status and follow the logs:
 
 ```bash
 sudo systemctl status nethermind
-```
-
-To monitor the Nethermind output, run:
-
-```bash
 journalctl -u nethermind -f
 ```
 
-For further instructions, see [Running a node](running-node/running-node.md).
-
 ## Docker container
 
-The Docker images of Nethermind are available on [Docker Hub](https://hub.docker.com/r/nethermind/nethermind).
+Nethermind images are published to [Docker Hub](https://hub.docker.com/r/nethermind/nethermind) as `nethermind/nethermind` for `linux/amd64` and `linux/arm64`. Each stable release gets these tags:
 
-The Docker images are based on Ubuntu 26.04 and support x86-64 and AArch64 (ARM64) CPU architectures. They are tagged as follows:
+| Tag               | Image                  |
+| ----------------- | ---------------------- |
+| `2.3.0`           | Standard image, 2.3.0  |
+| `2.3.0-chiseled`  | Chiseled image, 2.3.0  |
+| `latest`          | Standard image, latest |
+| `latest-chiseled` | Chiseled image, latest |
 
-- `latest`: the latest version of Nethermind (the default tag).
-- `latest-chiseled`: a _rootless_ and [chiseled](https://ubuntu.com/engage/chiselled-ubuntu-images-for-containers) image of the latest version of Nethermind.\
-  For security reasons, this image contains only the absolutely necessary components and is intended to run as a non-root `app` user with UID/GID of `64198`.
-- `x.x.x`: a specific version of Nethermind. For instance, `1.27.0`.
-- `x.x.x-chiseled`: a rootless and chiseled image of the specific version of Nethermind. For instance, `1.27.0-chiseled`.
+Prereleases don't update the `latest` tags. A nightly build is published as `nethermindeth/nethermind:nightly`.
 
-For example, to download the latest chiseled image from the registry, run:
+The two images differ as follows:
+
+- **Standard** runs as `root`. Its entrypoint script configures .NET settings and then starts `./nethermind`.
+- **Chiseled** is based on the .NET chiseled image, starts `./nethermind` directly, and runs as the non-root `app` user (UID 1654, GID 1654). The UID comes from the [.NET base image](https://github.com/dotnet/dotnet-docker/blob/8923201e30a4cabe722aee6236d045a38c7e414e/src/runtime-deps/11.0/resolute-chiseled/amd64/Dockerfile#L18-L25).
+
+Both images use `/nethermind` as the working directory, expose ports `8545`, `8551`, `30303/tcp`, and `30303/udp`, and declare these volumes:
+
+- `/nethermind/nethermind_db`: database
+- `/nethermind/logs`: logs
+- `/nethermind/keystore`: keys and the JWT secret
+
+### Run the standard image
+
+Mount one host directory as the data directory. Arguments after the image name go to Nethermind.
 
 ```bash
-docker pull nethermind/nethermind:latest-chiseled
+docker run -d --init --name nethermind \
+  -p 30303:30303/tcp -p 30303:30303/udp \
+  -p 127.0.0.1:8545:8545 -p 127.0.0.1:8551:8551 \
+  -v /srv/nethermind:/data \
+  nethermind/nethermind:2.3.0 \
+  -c mainnet \
+  --data-dir /data \
+  --JsonRpc.Host 0.0.0.0 \
+  --JsonRpc.EngineHost 0.0.0.0 \
+  --JsonRpc.EnginePort 8551
 ```
 
-Starting the container is achieved by:
+Keep `--init` in the command. Without it, the 2.3.0 container was observed to stay a zombie after Nethermind shut down, so `docker stop` could not finish. With `--init`, it exited cleanly. With Docker Compose, set `init: true`.
 
-```bash
-docker run -it nethermind/nethermind:latest-chiseled
-```
+Inside a container, the default `127.0.0.1` binds are not reachable through published ports, so the command sets `--JsonRpc.Host 0.0.0.0` and `--JsonRpc.EngineHost 0.0.0.0`. It also sets `--JsonRpc.EnginePort 8551`. When `JsonRpc.EnginePort` is set, Nethermind serves the Engine API on `EngineHost:EnginePort` and skips the whole `AdditionalRpcUrls` entry that enables the Engine API in the `mainnet` preset. The Engine port must differ from `JsonRpc.Port`; if they match, Nethermind skips the Engine URL and logs a warning.
 
-The following ports are exposed by default:
-
-- `8545`: TCP, for the JSON-RPC interface
-- `8551`: TCP, for the consensus client JSON-RPC interface
-- `30303`: TCP and UDP, for P2P networking
-
-:::tip
-It's highly recommended to mount data volumes as the Nethermind's data directories to ensure the synced data is preserved between the container restarts.
+:::warning
+`0.0.0.0` makes the JSON-RPC and Engine API ports reachable from any network the container can see. The `-p 127.0.0.1:...` mappings above publish them on the host's loopback interface only. Read [Security](../fundamentals/security.md) before you publish them more widely.
 :::
 
-The following volume mount points are available by default:
+With `--data-dir /data`, Nethermind writes the JWT secret to `/data/keystore/jwt-secret` if the file is missing. On the host, that is `/srv/nethermind/keystore/jwt-secret`. Give that file to your consensus client. See [Consensus clients](running-node/consensus-clients.md#engine-api-and-jwt-secret).
 
-- `/nethermind/nethermind_db`: used to store the database
-- `/nethermind/logs`: used to store the logs
-- `/nethermind/keystore`: used to store the keys
+### Run the chiseled image
 
-To mount separate volumes for each directory listed above, run:
+The chiseled image runs as UID 1654, so the host directory must be writable by that UID:
 
 ```bash
-docker run -it \
-  --mount type=bind,source=path/to/db,target=/nethermind/nethermind_db \
-  --mount type=bind,source=path/to/logs,target=/nethermind/logs \
-  --mount type=bind,source=path/to/keystore,target=/nethermind/keystore \
-  nethermind/nethermind
+sudo mkdir -p /srv/nethermind
+sudo chown -R 1654:1654 /srv/nethermind
 ```
 
-Alternatively, a single volume can be specified as the Nethermind data directory as follows:
+Then use the same command with the `2.3.0-chiseled` tag:
 
 ```bash
-docker run -it \
-  --mount type=bind,source=path/to/data_dir,target=/nethermind/data_dir \
-  nethermind/nethermind --data-dir /nethermind/data_dir
+docker run -d --init --name nethermind \
+  -p 30303:30303/tcp -p 30303:30303/udp \
+  -p 127.0.0.1:8545:8545 -p 127.0.0.1:8551:8551 \
+  -v /srv/nethermind:/data \
+  nethermind/nethermind:2.3.0-chiseled \
+  -c mainnet \
+  --data-dir /data \
+  --JsonRpc.Host 0.0.0.0 \
+  --JsonRpc.EngineHost 0.0.0.0 \
+  --JsonRpc.EnginePort 8551
 ```
 
-Note that any Nethermind-specific configuration option can be specified at the end. For instance, the `--data-dir` option in this case. For further instructions, see [Running a node](running-node/running-node.md).
+To build an image yourself, see [Building Docker image](../developers/building-from-source.md#building-docker-image).
 
-To build the Docker image yourself, see [Building Docker image](../developers/building-from-source.md#building-docker-image).
+## Data directory
+
+Set `--data-dir` to keep Nethermind's data outside the installation directory. `--datadir` and `-dd` are accepted aliases.
+
+Nethermind places its relative database, log, and keystore paths under that directory. For example, with the `mainnet` preset and `--data-dir /srv/nethermind`:
+
+- The database is in `/srv/nethermind/nethermind_db/mainnet`.
+- Logs are in `/srv/nethermind/logs`.
+- The default JWT secret is `/srv/nethermind/keystore/jwt-secret`.
+
+Paths you set as absolute, or starting with `./` or `../`, stay unchanged. `--db-dir` overrides the database location. Pass an absolute path to `--data-dir`: a plain relative path such as `data` resolves under the Nethermind executable directory, not the working directory.
+
+:::note Deprecated aliases
+Some command-line aliases are deprecated in 2.3.0 and print a warning when used. Use the primary names instead:
+
+| Deprecated alias               | Use instead       |
+| ------------------------------ | ----------------- |
+| `--baseDbPath`, `-d`           | `--db-dir`        |
+| `--configsDirectory`, `-cd`    | `--configs-dir`   |
+| `--loggerConfigSource`, `-lcs` | `--logger-config` |
+| `--pluginsDirectory`, `-pd`    | `--plugins-dir`   |
+
+For example, `--baseDbPath` prints `--baseDbPath option is deprecated. Use --db-dir instead.`
+:::
+
+Unknown or misspelled options stop Nethermind with exit code 106. For example, `--JsonRpc.Enabeld true` prints `Unrecognized option '--JsonRpc.Enabeld'.`
+
+## Next steps
+
+- [Running a node](running-node/running-node.md)
+- [Consensus clients](running-node/consensus-clients.md)
+- [Command-line options](../fundamentals/command-line.md)
+
+_Last verified: Nethermind 2.3.0_
+
+<!-- facts: GLANCE-0001, NEW-W1GetStarted-0005, OPS-0033, OPS-0027, OPS-0028, OPS-0029, NEW-W1GetStarted-0004, OPS-0030, OPS-0031, OPS-0032, OPS-0034, OPS-0025, NEW-W1GetStarted-0002, NEW-W1GetStarted-0001, OPS-0026, NEW-W1GetStarted-0003, CFG-0526, CFG-0523, CLI-0329, OPS-0019, OPS-0020, OPS-0021, OPS-0022, OPS-0023, OPS-0008, OPS-0010, OPS-0006, OPS-0011, OPS-0007, OPS-0009, OPS-0013, NEW-W1GetStarted-0011, OPS-0012, OPS-0014, OPS-0036, OPS-0039, OPS-0040, CLI-0415, CLI-0406, CLI-0407, NEW-W1GetStarted-0006, OPS-0048, NEW-W1GetStarted-0009, OPS-0051, OPS-0052, OPS-0047, OPS-0126, CFG-0186, OPS-0136, CLI-0817, OPS-0137, OPS-0138, exec:s1-deprecated-baseDbPath.txt, exec:s1-failfast-unknown-key.txt, exec:s1-failfast-misspelled-key.txt, exec:s1-hub-tags.txt, exec:rpc-examples/page-bugs.md -->

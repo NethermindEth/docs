@@ -1,0 +1,98 @@
+# Example Prometheus alerting rules for Nethermind 2.3.0.
+# Docs: https://docs.nethermind.io/monitoring/alerting
+#
+# Requirements:
+#   - Nethermind started with --Metrics.Enabled true --Metrics.ExposePort 8008
+#   - A Prometheus scrape job named "nethermind" for that endpoint
+#
+# Every threshold and "for" duration below is an example. Tune them for your
+# network, hardware and workload before you rely on these alerts.
+
+groups:
+  - name: nethermind
+    rules:
+      - alert: NethermindDown
+        expr: up{job="nethermind"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Nethermind metrics endpoint {{ $labels.instance }} is not reachable'
+          description: 'Prometheus could not scrape {{ $labels.instance }} for 2 minutes. The node is stopped, crashed, or its metrics port is blocked.'
+
+      - alert: NethermindHeadNotAdvancing
+        expr: changes(ethereum_blockchain_height[10m]) == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Nethermind on {{ $labels.instance }} has not processed a new block for 15 minutes'
+          description: 'ethereum_blockchain_height has not changed for 15 minutes. Expect this during the state phase of initial sync; otherwise check the consensus client, peers and logs.'
+
+      - alert: NethermindNoPeers
+        expr: ethereum_peer_count == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Nethermind on {{ $labels.instance }} has no peers'
+          description: 'ethereum_peer_count has been 0 for 5 minutes. Check the P2P port, firewall and NAT.'
+
+      - alert: NethermindLowPeers
+        expr: ethereum_peer_count < 5
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Nethermind on {{ $labels.instance }} has few peers'
+          description: 'ethereum_peer_count is {{ $value }} (limit: ethereum_peer_limit). Example threshold: 5 peers for 15 minutes.'
+
+      - alert: NethermindSlowNewPayload
+        expr: avg_over_time(nethermind_new_payload_execution_time[10m]) > 1000
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Recent engine_newPayload calls on {{ $labels.instance }} are slow'
+          description: 'The scraped samples of nethermind_new_payload_execution_time (duration of the most recent engine_newPayload call) averaged {{ $value }} ms over 10 minutes. This is not a per-call average. Example threshold: 1000 ms.'
+
+      - alert: NethermindJsonRpcErrorRatio
+        expr: |
+          rate(nethermind_json_rpc_errors[5m])
+            / (rate(nethermind_json_rpc_errors[5m]) + rate(nethermind_json_rpc_successes[5m]))
+            > 0.05
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'JSON-RPC error ratio on {{ $labels.instance }} is high'
+          description: '{{ $value | humanizePercentage }} of JSON-RPC requests failed over 5 minutes. Example threshold: 5%.'
+
+  # These rules use exporters that are not part of Nethermind.
+  # Remove the group if you do not run them.
+  - name: nethermind-external
+    rules:
+      # Needs Prometheus node_exporter on the node host, scraped as job "node".
+      # Set mountpoint to the filesystem that holds the Nethermind data directory.
+      - alert: NethermindDataDiskLow
+        expr: |
+          node_filesystem_avail_bytes{job="node", mountpoint="/data"}
+            / node_filesystem_size_bytes{job="node", mountpoint="/data"}
+            < 0.10
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Less than 10% free disk on {{ $labels.instance }} {{ $labels.mountpoint }}'
+          description: 'Free space is {{ $value | humanizePercentage }}. Example threshold: 10%.'
+
+      # Needs Prometheus blackbox_exporter probing http://<node>:8545/health
+      # (HealthChecks.Enabled true), scraped as job "nethermind-health".
+      - alert: NethermindUnhealthy
+        expr: probe_success{job="nethermind-health"} == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Nethermind /health on {{ $labels.instance }} is failing'
+          description: 'The /health probe has failed for 5 minutes. Unhealthy returns HTTP 503; call /health to read the Errors list.'

@@ -1,118 +1,64 @@
 ---
-title: Aura-based validators
-sidebar_position: 0
+title: AuRa validators
+description: Configure authority-chain block production with the shipped Energy Web preset and the current Mining, Blocks, and KeyStore settings.
+sidebar_position: 1
 ---
 
-This guide will walk you through configuring an Aura-based validator with Nethermind in a Docker container using the Energy Web chain as an example.
+Use this guide for AuRa authority-chain sealing, with Energy Web as the example.
+Select the shipped `energyweb` preset rather than copying an old network configuration: it sets the chainspec, synchronization pivot, and `Merge.Enabled=false`.
+The preset's gas token is `EWT`.
 
-:::info
-Your machine's clock has to be synchronized. Otherwise, you might miss block sealing. By default, the block time is set to 5 seconds.
-:::
+## Prepare the author account
 
-## Configuring a Docker container
+Review the [security guidance](../fundamentals/security.md) before placing a signing key on the node.
+Arrange the authority account and its authorization with your network operator before enabling sealing.
 
-The example below shows how to configure a Docker container for an Aura-based validator on the Energy Web chain:
+1. Put the encrypted account keyfile in the directory selected by `KeyStore.KeyStoreDirectory`, whose default is `keystore`. Use an explicit path if you need to avoid working-directory ambiguity.
+2. Keep the lowercase account address without `0x` in the keyfile name. Nethermind matches that address within filenames and reads the first match; keep only the intended matching keyfile. The zero address returns no key.
+3. Store the account password in a file readable by the Nethermind service account. Configure `KeyStore.PasswordFiles` with that file's path.
+4. Put the same account address in `KeyStore.UnlockAccounts` and `KeyStore.BlockAuthorAccount`.
 
-```yaml title="docker-compose.yml"
-services:
-  nethermind-validator:
-    image: nethermind/nethermind:latest
-    container_name: nethermind-validator
-    restart: unless-stopped
-    ports:
-      - 8545:8545
-      - 30303:30303
-    ulimits:
-      nofile:
-        soft: 1000000
-        hard: 1000000
-    environment:
-      - NETHERMIND_CONFIG=energyweb
-    volumes:
-      - ./keystore:/nethermind/keystore
-      - ./logs:/nethermind/logs
-      - ./nethermind_db:/nethermind/nethermind_db
-```
+Do not confuse the author account with the networking identity.
+If you plan to keep execution signing outside the process, read the [Clef integration's scope and account selection](external-signer.md) before replacing local signing.
 
-## Configuring keyfile
+## Configure block production
 
-Make sure that the keyfile name contains the public key (address). Otherwise, Nethermind doesn't recognize it as such.
-For instance, a keyfile can be named `key-0x1234567890123456789012345678901234567890`.
+Select `energyweb` with the `--config` option, choose a persistent location with `--data-dir`, and apply the following settings through the [configuration mechanisms](../fundamentals/configuration.md).
+Keep the remaining shipped network settings.
 
-The keyfile must be stored in the `keystore` directory located in the Nethermind base data directory.
+| Setting                       | Value for this setup                                       | Meaning                                                   |
+| ----------------------------- | ---------------------------------------------------------- | --------------------------------------------------------- |
+| `Mining.Enabled`              | `true`                                                     | Enable block production; default is `false`               |
+| `Blocks.MinGasPrice`          | `1` wei, unless your network policy requires another value | Minimum producer priority fee, or gas price before London |
+| `KeyStore.KeyStoreDirectory`  | Your encrypted-key directory                               | Locate the author key                                     |
+| `KeyStore.PasswordFiles`      | An array containing your password-file path                | Supply the password for the unlocked account              |
+| `KeyStore.UnlockAccounts`     | An array containing your author address                    | Unlock the account at startup                             |
+| `KeyStore.BlockAuthorAccount` | Your author address                                        | Select the block author                                   |
+| `Aura.ForceSealing`           | `true`                                                     | Seal empty blocks; already the default                    |
+| `Merge.Enabled`               | `false`                                                    | Already set by the Energy Web preset                      |
 
-## Configuration settings
+Use `Mining.Enabled`, not `Init.IsMining`, and put `MinGasPrice` under `Blocks`, not `Mining`.
+Do not copy `Sync.FastSyncCatchUpHeightDelta` into a new configuration; it is deprecated and hidden from the reference.
 
-Here is an example of recommended settings for a validator. The most convenient way to configure these settings is either defining them in the configuration file or passing them as environment variables.
+### Optional transaction priority
 
-- `Init.IsMining`: `true`
-- `Init.MemoryHint`: Can be left unspecified. It's recommended to configure it accordingly to the machine specification(for Eneergy Web, 768000000 is enough).
-- `EthStats` namespace parameters if you want to report node status to Ethstats for your network.
-- `Metrics` namespace parameters to enable node monitoring.
-- `KeyStore.PasswordFiles`: The path to the file containing the password for the mining private key.
-- `KeyStore.UnlockAccounts`: An array of accounts. Provide the miner public address here.
-- `KeyStore.BlockAuthorAccount`: The miner public address should be provided here as well.
-- `Aura.ForceSealing`: `true`
-- `Merge.Enabled`: `false`
+| Setting                                                     | Default | Purpose                                                                   |
+| ----------------------------------------------------------- | ------- | ------------------------------------------------------------------------- |
+| `Aura.TxPriorityContractAddress`                            | `null`  | Transaction-priority contract address                                     |
+| `Aura.TxPriorityConfigFilePath`                             | `null`  | Local transaction-priority configuration file                             |
+| `Aura.AllowAuRaPrivateChains`                               | `false` | Private AuRa chains only; do not enable for an existing public AuRa chain |
+| `Aura.Minimum2MlnGasPerBlockWhenUsingBlockGasLimitContract` | `false` | Use a 2-million-gas minimum when the gas-limit contract returns less      |
 
-Here's an example of above settings in the Energy Web configuration file:
+Leave these at their defaults unless your network's configuration calls for them.
+See the [AuRa source configuration](https://github.com/NethermindEth/nethermind/blob/2.3.0/src/Nethermind/Nethermind.Consensus.AuRa/Config/IAuraConfig.cs) for the option descriptions.
 
-```json title="energyweb.json"
-{
-  "Init": {
-    "ChainSpecPath": "chainspec/energyweb.json",
-    "GenesisHash": "0x0b6d3e680af2fc525392c720666cce58e3d8e6fe75ba4b48cb36bcc69039229b",
-    "BaseDbPath": "nethermind_db/energyweb",
-    "LogFileName": "energyweb.log",
-    "MemoryHint": 768000000
-  },
-  "Sync": {
-    "FastSync": true,
-    "PivotNumber": 26940000,
-    "PivotHash": "0x8835983de9578a4355313afd2a43d8eada6f2a4ddbd9c51da103e0d5f53c4d8b",
-    "PivotTotalDifficulty": "9167206964850082205703311924211835616257898274",
-    "FastBlocks": true,
-    "UseGethLimitsInFastBlocks": false,
-    "FastSyncCatchUpHeightDelta": 10000000000
-  },
-  "EthStats": {
-    "Enabled": true,
-    "Name": "Nethermind Energy Web",
-    "Secret": "secret...",
-    "Url": "ws://localhost:3000/api"
-  },
-  "Metrics": {
-    "Enabled": true,
-    "NodeName": "Energy Web",
-    "PushGatewayUrl": "http://localhost:9091/metrics"
-  },
-  "Mining": {
-    "MinGasPrice": 1
-  },
-  "Merge": {
-    "Enabled": false
-  },
-  "Aura": {
-    "ForceSealing": true
-  },
-  "KeyStore": {
-    "PasswordFiles": ["keystore/password"],
-    "UnlockAccounts": ["0x..."],
-    "BlockAuthorAccount": "0x..."
-  }
-}
-```
+## Check operation
 
-## Running the validator
+Start the configured node, then inspect its [logs](../fundamentals/logs.md) for account-loading or block-production errors.
+Check [node health](../monitoring/health-check.md) and the network's view of your author account before treating the deployment as ready.
+If no blocks appear, check the selected preset, author address, password-file access, and the network's authority authorization before changing sync settings.
 
-The above Docker Compose file can be run from the directory the `docker-compose.yml` is located in as follows:
+For Ethereum or Gnosis PoS staking, use the [validator stack guide](validators.md), not this authority-chain recipe.
 
-```bash
-docker compose up -d
-```
-
-To check the logs and verify the sealing of blocks, run:
-
-```bash
-docker compose logs -f nethermind-validator
-```
+_Last verified: Nethermind 2.3.0_
+<!-- facts: NET-0047, OPS-0047, OPS-0136, OPS-0167, OPS-0168, OPS-0169, OPS-0170, OPS-0171, OPS-0172, OPS-0174, OPS-0176, OPS-0178, OPS-0179, OPS-0128, CLI-0460, CLI-0473, CLI-0478, NEW-W1OpsValidators-0007, NEW-W1OpsValidators-0008, NEW-W1OpsValidators-0014, NEW-W1OpsValidators-0021 -->
