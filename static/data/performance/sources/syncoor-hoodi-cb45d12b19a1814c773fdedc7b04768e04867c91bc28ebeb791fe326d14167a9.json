@@ -1,0 +1,259 @@
+{
+ "source_url": "https://syncoor-data.ethpandaops.io/networks/hoodi/index.json",
+ "index_generated": "2026-12-04T02:41:47+00:00",
+ "selection": "Nethermind runs reporting the listed versions only; index entry plus system_info from the run main_file",
+ "runs": [
+  {
+   "run_id": "sync-test-1796231544600553198",
+   "timestamp": 1796231544,
+   "version": "Nethermind/v2.3.0+8b187c8c-f/linux-x64/dotnet11.0.0",
+   "image": "nethermind/nethermind:latest",
+   "consensus_client": "nimbus",
+   "status": "success",
+   "duration_s": 792,
+   "el_disk_bytes_end": 35106019647,
+   "main_file": "sync-test-1796231544600553198-hoodi_nethermind_nimbus.main.json",
+   "system_info": {
+    "cpu_model": "AMD Ryzen 7 7700 8-Core Processor",
+    "cpu_cores": 8,
+    "cpu_threads": 16,
+    "total_memory": 66487222272,
+    "product_vendor": "Hetzner",
+    "board_vendor": "ASRockRack",
+    "board_name": "B665D4U-1L",
+    "hostname": "sync-test-ci-1"
+   }
+  },
+  {
+   "run_id": "sync-test-1796245591503204901",
+   "timestamp": 1796245591,
+   "version": "Nethermind/v2.3.0+8b187c8c-f/linux-x64/dotnet11.0.0",
+   "image": "nethermind/nethermind:latest",
+   "consensus_client": "grandine",
+   "status": "success",
+   "duration_s": 940,
+   "el_disk_bytes_end": 33344447620,
+   "main_file": "sync-test-1796245591503204901-hoodi_nethermind_grandine.main.json",
+   "system_info": {
+    "cpu_model": "AMD Ryzen 7 7700 8-Core Processor",
+    "cpu_cores": 8,
+    "cpu_threads": 16,
+    "total_memory": 66487222272,
+    "product_vendor": "Hetzner",
+    "board_vendor": "ASRockRack",
+    "board_name": "B665D4U-1L",
+    "hostname": "sync-test-ci-1"
+   }
+  },
+  {
+   "run_id": "sync-test-1796248745331304755",
+   "timestamp": 1796248745,
+   "version": "Nethermind/v2.3.0+8b187c8c-f/linux-x64/dotnet11.0.0",
+   "image": "nethermind/nethermind:latest",
+   "consensus_client": "prysm",
+   "status": "success",
+   "duration_s": 918,
+   "el_disk_bytes_end": 31709143656,
+   "main_file": "sync-test-1796248745331304755-hoodi_nethermind_prysm.main.json",
+   "system_info": {
+    "cpu_model": "AMD Ryzen 7 7700 8-Core Processor",
+    "cpu_cores": 8,
+    "cpu_threads": 16,
+    "total_memory": 66598023168,
+    "product_vendor": "ASUS",
+    "board_vendor": "ASUSTeK COMPUTER INC.",
+    "board_name": "Pro WS 665-ACE",
+    "hostname": "sync-test-ci-14"
+   }
+  },
+  {
+   "run_id": "sync-test-1796253325218797106",
+   "timestamp": 1796253325,
+   "version": "Nethermind/v2.3.0+8b187c8c-f/linux-x64/dotnet11.0.0",
+   "image": "nethermind/nethermind:latest",
+   "consensus_client": "lighthouse",
+   "status": "success",
+   "duration_s": 789,
+   "el_disk_bytes_end": 31955117582,
+   "main_file": "sync-test-1796253325218797106-hoodi_nethermind_lighthouse.main.json",
+   "system_info": {
+    "cpu_model": "AMD Ryzen 7 7700 8-Core Processor",
+    "cpu_cores": 8,
+    "cpu_threads": 16,
+    "total_memory": 66487222272,
+    "product_vendor": "Hetzner",
+    "board_vendor": "ASRockRack",
+    "board_name": "B665D4U-1L",
+    "hostname": "sync-test-ci-12"
+   }
+  },
+  {
+   "run_id": "sync-test-1796255527388162431",
+   "timestamp": 1796255527,
+   "version": "Nethermind/v2.3.0+8b187c8c-f/linux-x64/dotnet11.0.0",
+   "image": "nethermind/nethermind:latest",
+   "consensus_client": "lodestar",
+   "status": "success",
+   "duration_s": 910,
+   "el_disk_bytes_end": 35249876201,
+   "main_file": "sync-test-1796255527388162431-hoodi_nethermind_lodestar.main.json",
+   "system_info": {
+    "cpu_model": "AMD Ryzen 7 7700 8-Core Processor",
+    "cpu_cores": 8,
+    "cpu_threads": 16,
+    "total_memory": 66598023168,
+    "product_vendor": "ASUS",
+    "board_vendor": "ASUSTeK COMPUTER INC.",
+    "board_name": "Pro WS 665-ACE",
+    "hostname": "sync-test-ci-14"
+   }
+  },
+  {
+   "run_id": "sync-test-1796262730461491897",
+   "timestamp": 1796262730,
+   "version": "Nethermind/v2.3.0+8b187c8c-f/linux-x64/dotnet11.0.0",
+   "image": "nethermind/nethermind:latest",
+   "consensus_client": "teku",
+   "status": "success",
+   "duration_s": 848,
+   "el_disk_bytes_end": 32017010724,
+   "main_file": "sync-test-1796262730461491897-hoodi_nethermind_teku.main.json",
+   "system_info": {
+    "cpu_model": "AMD Ryzen 7 7700 8-Core Processor",
+    "cpu_cores": 8,
+    "cpu_threads": 16,
+    "total_memory": 66487222272,
+    "product_vendor": "Hetzner",
+    "board_vendor": "ASRockRack",
+    "board_name": "B665D4U-1L",
+    "hostname": "sync-test-ci-12"
+   }
+  },
+  {
+   "run_id": "sync-test-1796293963557079321",
+   "timestamp": 1796293963,
+   "version": "Nethermind/v2.3.0+8b187c8c-f/linux-x64/dotnet11.0.0",
+   "image": "nethermind/nethermind:latest",
+   "consensus_client": "nimbus",
+   "status": "success",
+   "duration_s": 1033,
+   "el_disk_bytes_end": 28364062971,
+   "main_file": "sync-test-1796293963557079321-hoodi_nethermind_nimbus.main.json",
+   "system_info": {
+    "cpu_model": "AMD Ryzen 7 7700 8-Core Processor",
+    "cpu_cores": 8,
+    "cpu_threads": 16,
+    "total_memory": 66487222272,
+    "product_vendor": "Hetzner",
+    "board_vendor": "ASRockRack",
+    "board_name": "B665D4U-1L",
+    "hostname": "sync-test-ci-9"
+   }
+  },
+  {
+   "run_id": "sync-test-1796302646108771557",
+   "timestamp": 1796302646,
+   "version": "Nethermind/v2.3.0+8b187c8c-f/linux-x64/dotnet11.0.0",
+   "image": "nethermind/nethermind:latest",
+   "consensus_client": "grandine",
+   "status": "success",
+   "duration_s": 758,
+   "el_disk_bytes_end": 31296208065,
+   "main_file": "sync-test-1796302646108771557-hoodi_nethermind_grandine.main.json",
+   "system_info": {
+    "cpu_model": "AMD Ryzen 7 7700 8-Core Processor",
+    "cpu_cores": 8,
+    "cpu_threads": 16,
+    "total_memory": 66487222272,
+    "product_vendor": "Hetzner",
+    "board_vendor": "ASRockRack",
+    "board_name": "B665D4U-1L",
+    "hostname": "sync-test-ci-9"
+   }
+  },
+  {
+   "run_id": "sync-test-1796304971213341928",
+   "timestamp": 1796304971,
+   "version": "Nethermind/v2.3.0+8b187c8c-f/linux-x64/dotnet11.0.0",
+   "image": "nethermind/nethermind:latest",
+   "consensus_client": "prysm",
+   "status": "success",
+   "duration_s": 881,
+   "el_disk_bytes_end": 25626144582,
+   "main_file": "sync-test-1796304971213341928-hoodi_nethermind_prysm.main.json",
+   "system_info": {
+    "cpu_model": "AMD Ryzen 7 7700 8-Core Processor",
+    "cpu_cores": 8,
+    "cpu_threads": 16,
+    "total_memory": 66487222272,
+    "product_vendor": "Hetzner",
+    "board_vendor": "ASRockRack",
+    "board_name": "B665D4U-1L",
+    "hostname": "sync-test-ci-11"
+   }
+  },
+  {
+   "run_id": "sync-test-1796307760656383494",
+   "timestamp": 1796307760,
+   "version": "Nethermind/v2.3.0+8b187c8c-f/linux-x64/dotnet11.0.0",
+   "image": "nethermind/nethermind:latest",
+   "consensus_client": "lighthouse",
+   "status": "success",
+   "duration_s": 790,
+   "el_disk_bytes_end": 12318184554,
+   "main_file": "sync-test-1796307760656383494-hoodi_nethermind_lighthouse.main.json",
+   "system_info": {
+    "cpu_model": "AMD Ryzen 7 7700 8-Core Processor",
+    "cpu_cores": 8,
+    "cpu_threads": 16,
+    "total_memory": 66487222272,
+    "product_vendor": "Hetzner",
+    "board_vendor": "ASRockRack",
+    "board_name": "B665D4U-1L",
+    "hostname": "sync-test-ci-9"
+   }
+  },
+  {
+   "run_id": "sync-test-1796318104141006849",
+   "timestamp": 1796318104,
+   "version": "Nethermind/v2.3.0+8b187c8c-f/linux-x64/dotnet11.0.0",
+   "image": "nethermind/nethermind:latest",
+   "consensus_client": "lodestar",
+   "status": "success",
+   "duration_s": 791,
+   "el_disk_bytes_end": 32804602072,
+   "main_file": "sync-test-1796318104141006849-hoodi_nethermind_lodestar.main.json",
+   "system_info": {
+    "cpu_model": "AMD Ryzen 7 7700 8-Core Processor",
+    "cpu_cores": 8,
+    "cpu_threads": 16,
+    "total_memory": 66487222272,
+    "product_vendor": "Hetzner",
+    "board_vendor": "ASRockRack",
+    "board_name": "B665D4U-1L",
+    "hostname": "sync-test-ci-15"
+   }
+  },
+  {
+   "run_id": "sync-test-1796331769478817584",
+   "timestamp": 1796331769,
+   "version": "Nethermind/v2.3.0+8b187c8c-f/linux-x64/dotnet11.0.0",
+   "image": "nethermind/nethermind:latest",
+   "consensus_client": "teku",
+   "status": "success",
+   "duration_s": 849,
+   "el_disk_bytes_end": 32058548278,
+   "main_file": "sync-test-1796331769478817584-hoodi_nethermind_teku.main.json",
+   "system_info": {
+    "cpu_model": "AMD Ryzen 7 7700 8-Core Processor",
+    "cpu_cores": 8,
+    "cpu_threads": 16,
+    "total_memory": 66487222272,
+    "product_vendor": "Hetzner",
+    "board_vendor": "ASRockRack",
+    "board_name": "B665D4U-1L",
+    "hostname": "sync-test-ci-15"
+   }
+  }
+ ]
+}
