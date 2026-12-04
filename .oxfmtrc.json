@@ -12,6 +12,8 @@
     "docs/monitoring/metrics/metrics.md",
     "versioned_docs/**",
     "versioned_sidebars/**",
-    "versions.json"
+    "versions.json",
+    "static/data/performance/sources/**",
+    "static/openrpc/**"
   ]
 }

@@ -34,7 +34,7 @@ After completing the fast sync, Nethermind can answer questions like "What is m
 - [`Sync.AncientReceiptsBarrier`](./configuration.md#sync-ancientreceiptsbarrier)
 - [`Sync.DownloadBodiesInFastSync`](./configuration.md#sync-downloadbodiesinfastsync)
 - [`Sync.DownloadHeadersInFastSync`](./configuration.md#sync-downloadheadersinfastsync)
-- [`Sync.FastSyncCatchUpHeightDelta`](./configuration.md#sync-fastsynccatchupheightdelta)
+- [`Sync.FastSyncCatchUpHeightDelta`](./configuration.md)
 - [`Sync.PivotHash`](./configuration.md#sync-pivothash)
 - [`Sync.PivotNumber`](./configuration.md#sync-pivotnumber)
 - [`Sync.PivotTotalDifficulty`](./configuration.md#sync-pivottotaldifficulty)

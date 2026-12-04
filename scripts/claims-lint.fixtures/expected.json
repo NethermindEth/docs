@@ -1,0 +1,21 @@
+{
+  "blog/2026-01-01-block-processing.md": ["2:number-without-source", "9:number-without-source"],
+  "blog/2026-01-02-sourced.md": [],
+  "docs/fundamentals/sync.md": [
+    "3:competitor-performance-sentence",
+    "9:forbidden-term/fastest",
+    "11:forbidden-term/jit",
+    "11:forbidden-term/superinstruction",
+    "11:forbidden-term/blazing",
+    "11:forbidden-term/beats",
+    "13:forbidden-term/evm2",
+    "13:forbidden-term/paradigm"
+  ],
+  "docs/get-started/migrating-from-geth.md": [],
+  "docs/performance/index.md": [
+    "7:number-without-source",
+    "23:number-without-source",
+    "33:competitor-in-page"
+  ],
+  "src/pages/index.tsx": ["2:competitor-in-page"]
+}

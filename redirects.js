@@ -14,7 +14,7 @@ const redirects = {
     },
     {
       from: '/nethermind/ethereum-client/configuration/bloom',
-      to: '/fundamentals/configuration#bloom'
+      to: '/fundamentals/configuration'
     },
     {
       from: '/nethermind/ethereum-client/configuration/ethstats',
@@ -101,6 +101,10 @@ const redirects = {
       to: '/monitoring/metrics'
     },
     {
+      from: '/nethermind/ethereum-client/metrics/setting-up-local-metrics-infrastracture',
+      to: '/monitoring/metrics/grafana-and-prometheus'
+    },
+    {
       from: '/nethermind/ethereum-client/metrics/blockchain',
       to: '/monitoring/metrics#blockchain'
     },
@@ -150,7 +154,7 @@ const redirects = {
     },
     {
       from: '/nethermind/ethereum-client/networks',
-      to: '/get-started/installing-nethermind#supported-networks'
+      to: '/get-started/running-node/supported-networks'
     },
     {
       from: '/nethermind/ethereum-client/sync-modes',
@@ -164,10 +168,10 @@ const redirects = {
       from: '/nethermind/first-steps-with-nethermind/system-requirements',
       to: '/get-started/system-requirements'
     },
-    // {
-    //   from: '/nethermind/guides-and-helpers/faq',
-    //   to: '/faq'
-    // },
+    {
+      from: '/nethermind/guides-and-helpers/faq',
+      to: '/faq'
+    },
     {
       from: '/nethermind/guides-and-helpers/validator-setup/aura-validator',
       to: '/validators/aura'

@@ -1,0 +1,32 @@
+# docs.nethermind.io: content may be used for search and AI answers.
+# Older documentation versions stay crawlable; their pages carry
+# <meta name="robots" content="noindex"> instead of a Disallow rule, because a
+# disallowed page cannot be seen as noindex.
+# Markdown versions of the latest docs: /llms.txt, /llms-full.txt, <page>.md
+
+User-agent: *
+Content-Signal: search=yes, ai-input=yes
+Allow: /
+Disallow: /search
+
+# A named group replaces "*" for that crawler (RFC 9309), so repeat the rules.
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: CCBot
+User-agent: Amazonbot
+User-agent: Meta-ExternalAgent
+User-agent: DuckAssistBot
+User-agent: MistralAI-User
+Content-Signal: search=yes, ai-input=yes
+Allow: /
+Disallow: /search
+
+Sitemap: https://docs.nethermind.io/sitemap.xml
