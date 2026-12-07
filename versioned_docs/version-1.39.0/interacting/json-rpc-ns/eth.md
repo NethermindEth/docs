@@ -3091,6 +3091,7 @@ Notification `payload`:
 - if syncing: _object_
   - `currentBlock`: _string_ (hex integer)
   - `highestBlock`: _string_ (hex integer)
+  - `isSyncing`: _boolean_
   - `startingBlock`: _string_ (hex integer)
 
 </details>
