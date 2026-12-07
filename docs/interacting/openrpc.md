@@ -24,7 +24,7 @@ curl -fsSLO https://docs.nethermind.io/openrpc/nethermind-2.3.0.json
 | `info.license`       | `LGPL-3.0-only`                                  |
 | `servers`            | One entry, `JSON-RPC` at `http://localhost:8545` |
 | `methods`            | 265 methods                                      |
-| `components.schemas` | 190 shared schemas, each with a `title`          |
+| `components.schemas` | 211 shared schemas, each with a `title`          |
 
 Each method has one tag, the name of its module. Use the tag to find what you must add to [`JsonRpc.EnabledModules`](./json-rpc-server.md#namespaces): a method tagged `debug` needs the `Debug` module. For modules that only exist under a condition, such as `ots`, `clique` and `flashbots`, the tag's description says when their methods are registered. Every method sets `paramStructure` to `by-position`, so send parameters as a JSON array. A parameter with a default value in the source is marked `"required": false`, and its schema carries the default.
 
@@ -86,7 +86,7 @@ The document's only server is `http://localhost:8545`. If your node listens else
 
 ### Check requests
 
-The `params` and `result` schemas are JSON Schema. You can validate the requests your application sends, or the responses it gets, against them in tests. Hex strings in schemas carry patterns, for example `^0x[0-9a-fA-F]{40}$` for addresses. Transactions are described per type: `TransactionForRpc` is an `anyOf` of seven schemas, from `LegacyTransactionForRpc` to `DepositTransactionForRpc`.
+The `params` and `result` schemas are JSON Schema. You can validate the requests your application sends, or the responses it gets, against them in tests. Hex strings in schemas carry patterns, for example `^0x[0-9a-fA-F]{40}$` for addresses. Transactions are described per type: `TransactionForRpc` is an `anyOf` of seven schemas, from `LegacyTransactionForRpc` to `DepositTransactionForRpc`. When Nethermind reads a type differently from how it writes it, parameters use a separate schema whose name ends in `Input`, for example `TransactionForRpcInput` for `debug_traceCall` and `ExecutionPayloadV3Input` for `engine_newPayloadV3`.
 
 ## How the document is generated
 

@@ -19,7 +19,7 @@ Calculates block information by V1 epoch number
 <Tabs>
 <TabItem value="params" label="Parameters">
 
-1. `targetEpochNum`: _string_ (hex integer)
+1. `targetEpochNum`: _integer_ or _string_ (hex integer)
 
 
 </TabItem>
@@ -67,7 +67,7 @@ Gets block information by epoch number (supports both V1 and V2)
 <Tabs>
 <TabItem value="params" label="Parameters">
 
-1. `epochNumber`: _string_ (hex integer)
+1. `epochNumber`: _integer_ or _string_ (hex integer)
 
 
 </TabItem>
@@ -115,7 +115,7 @@ Gets block information by V2 epoch number
 <Tabs>
 <TabItem value="params" label="Parameters">
 
-1. `epochNumber`: _string_ (hex integer)
+1. `epochNumber`: _integer_ or _string_ (hex integer)
 
 
 </TabItem>

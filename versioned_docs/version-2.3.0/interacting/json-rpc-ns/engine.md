@@ -1253,6 +1253,8 @@ curl localhost:8551 \
     - `index`: _string_ (hex integer)
     - `validatorIndex`: _string_ (hex integer)
 
+A block that is not known, or whose body is not stored, is a `null` item.
+
 </TabItem>
 </Tabs>
 
@@ -1301,6 +1303,8 @@ curl localhost:8551 \
     - `amount`: _string_ (hex integer)
     - `index`: _string_ (hex integer)
     - `validatorIndex`: _string_ (hex integer)
+
+A block that is not known, or whose body is not stored, is a `null` item.
 
 </TabItem>
 </Tabs>
@@ -1352,6 +1356,8 @@ curl localhost:8551 \
     - `index`: _string_ (hex integer)
     - `validatorIndex`: _string_ (hex integer)
 
+A number without a canonical block, or a block whose body is not stored, is a `null` item.
+
 </TabItem>
 </Tabs>
 
@@ -1402,6 +1408,8 @@ curl localhost:8551 \
     - `amount`: _string_ (hex integer)
     - `index`: _string_ (hex integer)
     - `validatorIndex`: _string_ (hex integer)
+
+A number without a canonical block, or a block whose body is not stored, is a `null` item.
 
 </TabItem>
 </Tabs>

@@ -260,11 +260,11 @@ Imports a range of historic blocks from an erae directory.
 
 2. `from`: _string_ (hex integer)
 
-   Optional, defaults to `0`. Start block to import. Set to 0 for first available.
+   Optional, defaults to `"0x0"`. Start block to import. Set to 0 for first available.
 
 3. `to`: _string_ (hex integer)
 
-   Optional, defaults to `0`. End block to import. Set to 0 for last available.
+   Optional, defaults to `"0x0"`. End block to import. Set to 0 for last available.
 
 4. `accumulatorFile`: _string_
 

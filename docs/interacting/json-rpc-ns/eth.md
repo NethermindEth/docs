@@ -4180,7 +4180,7 @@ curl localhost:8545 \
 
 Signs the transaction using the unlocked sender account and returns the RLP-encoded signed transaction together with the parsed object. Conflicting non-null `input` and `data` are rejected before transaction-field validation. Blob versioned hashes are decoded as byte arrays; invalid lengths are rejected during Blob transaction conversion, not JSON decoding. For duplicate fields, the last value is used, except for transaction type selection: it uses the first non-null `type` and every non-null occurrence of the fields that select a type, even when a later duplicate is `null` (see the `type` field).
 
-Disabled unless `JsonRpc.EnableEthSignTransaction` (default `false`) is `true`: otherwise it fails with `-32601`. The transaction must set `gas`, `nonce`, and its fees: `gasPrice`, or `maxFeePerGas` and `maxPriorityFeePerGas`.
+Disabled unless `JsonRpc.EnableEthSignTransaction` (default `false`) is `true`: otherwise it fails with `-32601`. The transaction must set `gas`, `nonce`, and its fees: `gasPrice`, or `maxFeePerGas` and `maxPriorityFeePerGas`. A frame transaction may instead set `maxFee` and `maxPriorityFeePerGas`, without `maxFeePerGas` or `maxFeePerBlobGas`.
 
 <Tabs>
 <TabItem value="params" label="Parameters">

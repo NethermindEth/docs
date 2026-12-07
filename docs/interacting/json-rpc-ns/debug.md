@@ -218,6 +218,8 @@ Each `block` carries full transaction objects.
   - `hash`: _string_ (hash)
   - `rlp`: _string_ (hex data)
 
+`result` is `null` when `file` is given and the list is written to it.
+
 </TabItem>
 </Tabs>
 
