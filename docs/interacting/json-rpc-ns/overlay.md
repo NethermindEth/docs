@@ -1,11 +1,14 @@
 ---
 title: overlay namespace
 sidebar_label: overlay
-sidebar_position: 8
+sidebar_position: 12
+description: "Reference for the overlay JSON-RPC namespace in Nethermind 2.3.0: methods, parameters, request examples, and response formats."
 ---
 
 import Tabs from "@theme/Tabs";
 import TabItem from "@theme/TabItem";
+
+Request examples show parameter names as placeholders: replace each with its JSON value. See [JSON-RPC recipes](../rpc-recipes.md) for complete requests.
 
 ### overlay_callConstructor
 
@@ -17,6 +20,8 @@ Re-runs the transaction that deployed the contract at `address` with `code` as i
 1. `address`: _string_ (address)
 
 2. `code`: _string_ (hex data)
+
+   The creation code (init code with constructor arguments) to deploy in place of the original one.
 
 
 </TabItem>
@@ -75,6 +80,8 @@ Re-executes the blocks in the filter range with the state overrides applied to t
   - `nonce`: _string_ (hex integer)
   - `state`: map of _string_ (hash)
   - `stateDiff`: map of _string_ (hash)
+
+   Optional, defaults to `null`. The state overrides, as for `eth_call`, applied before each block in the range.
 
 
 </TabItem>

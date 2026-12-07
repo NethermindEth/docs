@@ -1,63 +1,90 @@
 ---
 title: Migrating from Geth
 sidebar_position: 4
+description: Replace a Geth execution client with Nethermind 2.3.0, either by syncing Nethermind alongside Geth first or by switching directly.
 ---
 
-This guide will walk you through all the steps required for a seamless and quick transition.
+This guide shows how to replace Geth with Nethermind as the execution client of an existing node. Your consensus client stays in place.
 
-First, ensure _the disk has enough space_. The most secure way is having a Nethermind synced on the same machine as Geth without shutting Geth down. That allows you to check whether Nethermind is syncing properly, verify whether everything works as expected, and reduce node downtime to a bare minimum. This is a recommended approach for any public JSON-RPC provider or a validator.
+You can migrate in two ways:
 
-- If the disk has enough space, [option 1](#option-1) or [option 2](#option-2) are the recommended choices.
-- If there is not enough disk space, and downtime is not an option, we recommend either extending the disk or, if not possible, hosting Nethermind on another machine, syncing it, and whenever it completes, moving everything validator-related to that machine, and abandoning the first one.
-- If downtime of around 12 hours or more is not a problem, see the [option 3](#option-3).
+- [Sync Nethermind next to Geth](#option-1), then switch. The node stays online while Nethermind syncs, but the machine needs disk space for both clients.
+- [Remove Geth, then sync Nethermind](#option-2). This needs no extra disk space, but the node is offline until Nethermind finishes syncing.
+
+If you run validators or a public JSON-RPC service, use option 1.
+
+## Nethermind options you'll need
+
+| Setting                  | Nethermind option                                     | Default                                |
+| ------------------------ | ----------------------------------------------------- | -------------------------------------- |
+| Network                  | `-c`, `--config` with a preset name such as `mainnet` | `mainnet`                              |
+| Data directory           | `--data-dir`                                          | Not set                                |
+| JWT secret file          | `--JsonRpc.JwtSecretFile`                             | `jwt-secret` in the keystore directory |
+| JSON-RPC port            | `--JsonRpc.Port`                                      | `8545`                                 |
+| WebSocket port           | `--JsonRpc.WebSocketsPort`                            | `8545`                                 |
+| Engine API host and port | `--JsonRpc.EngineHost`, `--JsonRpc.EnginePort`        | `127.0.0.1`; port set by preset        |
+| P2P port                 | `--Network.P2PPort`                                   | `30303`                                |
+| Discovery port           | `--Network.DiscoveryPort`                             | `30303`                                |
+
+The `mainnet` preset serves the Engine API at `http://localhost:8551` through `JsonRpc.AdditionalRpcUrls`. To use another port, set `--JsonRpc.EnginePort`. Nethermind then serves the Engine API on that port and skips the preset's `AdditionalRpcUrls` Engine entry. Keep `EnginePort` different from `JsonRpc.Port`. For how Nethermind finds the default JWT secret, see [Consensus clients](running-node/consensus-clients.md#jwt-secret).
+
+For all options, see [Configuration](../fundamentals/configuration.md).
 
 ## Option 1: Sync Nethermind next to Geth {#option-1}
 
-First, [install Nethermind](./installing-nethermind.md) and a [consensus client](running-node/consensus-clients.md) of your choice.
+1. [Install Nethermind](installing-nethermind.md).
+2. Set up a second consensus client for Nethermind to sync with. You can use the [built-in beacon node](running-node/built-in-beacon-node.md) on Mainnet, Sepolia, Hoodi, Gnosis, and Chiado, or a separate [consensus client](running-node/consensus-clients.md). Give a separate consensus client its own data directory and ports.
+3. Start Nethermind with its own data directory and ports that don't clash with Geth. For example:
 
-:::warning
+   ```bash
+   nethermind \
+     -c mainnet \
+     --data-dir /path/to/nethermind-data \
+     --JsonRpc.Port 8645 \
+     --JsonRpc.WebSocketsPort 8645 \
+     --JsonRpc.EnginePort 8651 \
+     --Network.P2PPort 30403 \
+     --Network.DiscoveryPort 30403 \
+     --BeaconChain.Enabled true
+   ```
 
-- If you choose the same consensus client for Nethermind that is already being used with Geth, ensure their settings, such as data directories, do not interfere.
-- Ensure the network ports of the consensus client paired with Nethermind and the one paired with Geth do not interfere with each other.
-- Ensure the JSON-RPC port, Engine API port, and the P2P networking ports of Nethermind are different from the ones used by Geth. These ports are set using the following command line options:
-  - [`--jsonrpc-port <port>`](../fundamentals/configuration.md#jsonrpc-port)
-  - [`--jsonrpc-engineport <port>`](../fundamentals/configuration.md#jsonrpc-engineport)
-  - [`--network-discoveryport <port>`](../fundamentals/configuration.md#network-discoveryport)
-  - [`--network-p2pport <port>`](../fundamentals/configuration.md#network-p2pport)
+   This example uses the built-in beacon node. To use a separate consensus client instead, drop `--BeaconChain.Enabled true`, add `--JsonRpc.JwtSecretFile`, and point that client at port 8651.
 
-:::
+4. Watch the sync with the [`eth_syncing`](../interacting/json-rpc-ns/eth.md#eth_syncing) JSON-RPC method or a [health check](../monitoring/health-check.md).
+5. When Nethermind is synced, stop Geth and Nethermind.
+6. Start Nethermind again with the ports Geth used and the JWT secret file your consensus client already uses:
 
-Once you fulfill the above requirements, you can start syncing Nethermind. To check the sync status, use the [`eth_syncing`](../interacting/json-rpc-ns/eth.md#eth_syncing) JSON-RPC method. When it returns `false`, Nethermind is considered fully synced with all block bodies and receipts needed to work properly as a validator. Another option to monitor the sync is a [health check](../monitoring/health-check.md).
+   ```bash
+   nethermind \
+     -c mainnet \
+     --data-dir /path/to/nethermind-data \
+     --JsonRpc.JwtSecretFile /path/to/existing/jwt.hex
+   ```
 
-Once Nethermind is synced, shut down both Geth and Nethermind, along with its paired consensus client. Then, restart Nethermind using the ports assigned for and the JWT secret used by Geth before. Ensure no warnings or errors are present in the logs of both Nethermind and the consensus client. Also, check if Nethermind is following the chain properly. If everything is alright, you can remove Geth and the consensus client paired with Nethermind previously along with their data.
+   Remove `--BeaconChain.Enabled true` here if you used it in step 3. Your existing consensus client now drives Nethermind.
 
-## Option 2: Sync Nethermind using Sedge next to Geth {#option-2}
+7. Check the logs of Nethermind and the consensus client for errors, and confirm that Nethermind follows the chain.
+8. Remove Geth, its data, and the temporary consensus client if you set one up.
 
-[Sedge](https://docs.sedge.nethermind.io) is a setup tool for PoS validators and nodes that runs on Linux and macOS.
+## Option 2: Remove Geth, then sync Nethermind {#option-2}
 
-This option is similar to the [option 1](#option-1), but Sedge automatically takes care of conflicting settings making the entire process much easier.
+1. Stop Geth and remove it with its data.
+2. [Install Nethermind](installing-nethermind.md).
+3. Start Nethermind with the ports Geth used and the JWT secret file your consensus client already uses:
 
-:::tip
-You can add a flag to Sedge as follows. For instance:
+   ```bash
+   nethermind \
+     -c mainnet \
+     --data-dir /path/to/nethermind-data \
+     --JsonRpc.JwtSecretFile /path/to/existing/jwt.hex
+   ```
 
-- For the execution client, `--el-extra-flag jsonrpc-port=8546`
-- For the consensus client, `--cl-extra-flag rpc-port=4001`
+   If you don't reuse the same ports and JWT secret, reconfigure your consensus client to match Nethermind.
 
-:::
+4. Check the logs of Nethermind and the consensus client for errors. Watch the sync with [`eth_syncing`](../interacting/json-rpc-ns/eth.md#eth_syncing) or a [health check](../monitoring/health-check.md).
 
-Once Nethermind is synced, you can remove extra flags if any from the `docker-compose.yml` and restart the node as follows:
+Sync time depends on the network, the hardware, and the peers available.
 
-```bash
-docker compose stop execution
-docker compose up -d execution
-```
+_Last verified: Nethermind 2.3.0_
 
-## Option 3: Remove Geth and sync Nethermind {#option-3}
-
-This is the simplest option as it doesn't require configuration adjustments. However, the node will be down until Nethermind is syncing.
-
-- Shut down and remove Geth along with its data.
-- [Install Nethermind](./installing-nethermind.md)
-- Ensure Nethermind uses the same network ports as Geth before and the same JWT secret. Otherwise, you must reconfigure the consensus client to the Nethermind settings.
-
-Once you fulfill the above requirements, you can start syncing Nethermind. While Nethermid is syncing, ensure no errors are present in the logs of both Nethermind and the consensus client. Note that sync may take a while, depending on the chain. Also, you can periodically check the [`eth_syncing`](../interacting/json-rpc-ns/eth.md#eth_syncing) JSON-RPC method or the [health check](../monitoring/health-check.md).
+<!-- facts: NET-0385, CFG-0526, OPS-0136, CLI-0420, OPS-0043, OPS-0047, OPS-0051, CLI-0441, OPS-0037, CLI-0458, OPS-0038, CLI-0406, CLI-0407, OPS-0039, OPS-0040, CLI-0573, OPS-0044, CLI-0553, OPS-0045, OPS-0048, NEW-W1GetStarted-0006, GLANCE-0016, BCN-0001, CLI-0035, BCN-0020, BCN-0114, RPC-0367, OPS-0064, NEW-W1GetStarted-0007 -->

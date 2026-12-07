@@ -1,11 +1,16 @@
 ---
 title: flashbots namespace
 sidebar_label: flashbots
-sidebar_position: 4
+sidebar_position: 6
+description: "Reference for the flashbots JSON-RPC namespace in Nethermind 2.3.0: methods, parameters, request examples, and response formats."
 ---
 
 import Tabs from "@theme/Tabs";
 import TabItem from "@theme/TabItem";
+
+The `flashbots` methods are registered by the Flashbots plugin, which loads only when `Flashbots.Enabled` is `true`.
+
+Request examples show parameter names as placeholders: replace each with its JSON value. See [JSON-RPC recipes](../rpc-recipes.md) for complete requests.
 
 ### flashbots_validateBuilderSubmissionV3
 

@@ -2,10 +2,13 @@
 title: admin namespace
 sidebar_label: admin
 sidebar_position: 0
+description: "Reference for the admin JSON-RPC namespace in Nethermind 2.3.0: methods, parameters, request examples, and response formats."
 ---
 
 import Tabs from "@theme/Tabs";
 import TabItem from "@theme/TabItem";
+
+Request examples show parameter names as placeholders: replace each with its JSON value. See [JSON-RPC recipes](../rpc-recipes.md) for complete requests.
 
 ### admin_addPeer
 
@@ -16,7 +19,11 @@ Adds the given node as a static peer. The connection is maintained for the lifet
 
 1. `enode`: _string_
 
+   Enode URL of the peer to add
+
 2. `persistent`: _boolean_
+
+   If `true`, also persist the peer to static-nodes.json so it is reloaded on the next start (optional, defaults to `false`).
 
 
 </TabItem>
@@ -61,7 +68,11 @@ Adds the given node to the trusted peer set so it can always connect even when s
 
 1. `enode`: _string_
 
+   Enode URL of the peer to trust
+
 2. `persistent`: _boolean_
+
+   If `true`, also persist the peer to trusted-nodes.json so it is reloaded on the next start (optional, defaults to `false`).
 
 
 </TabItem>
@@ -143,9 +154,15 @@ Exports a range of historic blocks in erae format.
 
 1. `destinationPath`: _string_
 
+   Destination path to export to.
+
 2. `from`: _string_ (hex integer)
 
+   Start block to export from.
+
 3. `to`: _string_ (hex integer)
+
+   Last block to export to. Set to 0 to export to head.
 
 
 </TabItem>
@@ -188,9 +205,15 @@ Exports a range of historic block in era1 format.
 
 1. `destinationPath`: _string_
 
+   Destination path to export to.
+
 2. `from`: _integer_
 
+   Start block to export from.
+
 3. `to`: _integer_
+
+   Last block to export to. Set to 0 to export to head.
 
 
 </TabItem>
@@ -233,11 +256,19 @@ Imports a range of historic blocks from an erae directory.
 
 1. `sourcePath`: _string_
 
+   Source path to import from.
+
 2. `from`: _string_ (hex integer)
+
+   Optional, defaults to `"0x0"`. Start block to import. Set to 0 for first available.
 
 3. `to`: _string_ (hex integer)
 
+   Optional, defaults to `"0x0"`. End block to import. Set to 0 for last available.
+
 4. `accumulatorFile`: _string_
+
+   Optional, defaults to `null`. Accumulator file to trust. Set to null to skip accumulator verification.
 
 
 </TabItem>
@@ -280,11 +311,19 @@ Import a range of historic block from era1 directory.
 
 1. `sourcePath`: _string_
 
+   Source path to import from.
+
 2. `from`: _integer_
+
+   Optional, defaults to `0`. Start block to import from the era directory. Set to 0 to import from the first available block.
 
 3. `to`: _integer_
 
+   Optional, defaults to `0`. End block to import from the era directory. Set to 0 to import until last block.
+
 4. `accumulatorFile`: _string_
+
+   Optional, defaults to `null`. Accumulator file to trust. Set to null to trust the era archive without accumulator file verification.
 
 
 </TabItem>
@@ -636,6 +675,8 @@ Displays a list of connected peers including information about them.
 
 1. `includeDetails`: _boolean_
 
+   Optional, defaults to `false`. If true, including `clientType`, `ethDetails` and `lastSignal` (optional)
+
 
 </TabItem>
 <TabItem value="request" label="Request" default>
@@ -729,7 +770,11 @@ Removes the given node from the static peer set and disconnects any active sessi
 
 1. `enode`: _string_
 
+   Enode URL of the peer to remove
+
 2. `persistent`: _boolean_
+
+   If `true`, also remove the peer from static-nodes.json so it is not reloaded on the next start (optional, defaults to `false`).
 
 
 </TabItem>
@@ -774,7 +819,11 @@ Removes the given node from the trusted peer set. Set `persistent` to also remov
 
 1. `enode`: _string_
 
+   Enode URL of the peer to untrust
+
 2. `persistent`: _boolean_
+
+   If `true`, also remove the peer from trusted-nodes.json so it is not reloaded on the next start (optional, defaults to `false`).
 
 
 </TabItem>
@@ -847,7 +896,48 @@ curl localhost:8545 \
 </TabItem>
 </Tabs>
 
+### admin_setSolc
+
+:::caution Not implemented
+Nethermind declares this method but marks it as not implemented.
+:::
+
+[DEPRECATED]
+
+<Tabs>
+<TabItem value="request" label="Request" default>
+
+```bash
+curl localhost:8545 \
+  -X POST \
+  -H "Content-Type: application/json" \
+  --data '{
+      "jsonrpc": "2.0",
+      "id": 0,
+      "method": "admin_setSolc",
+      "params": []
+    }'
+```
+
+</TabItem>
+<TabItem value="response" label="Response">
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 0,
+  "result": result
+}
+```
+
+`result`: _boolean_
+
+</TabItem>
+</Tabs>
+
 ### admin_subscribe
+
+_Available over WebSocket and IPC only._
 
 Subscribes to a particular event over WebSocket. For every event that matches the subscription, a notification with event details and subscription id is sent to a client.
 
@@ -857,6 +947,8 @@ Subscribes to a particular event over WebSocket. For every event that matches th
 1. `subscriptionName`: _string_
 
 2. `args`: _string_
+
+   Optional, defaults to `null`.
 
 
 </TabItem>
@@ -891,6 +983,8 @@ curl localhost:8545 \
 </Tabs>
 
 ### admin_unsubscribe
+
+_Available over WebSocket and IPC only._
 
 Unsubscribes from a subscription. Returns true on success; if the subscription does not exist, a 'subscription not found' error is returned.
 

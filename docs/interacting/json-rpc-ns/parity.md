@@ -1,19 +1,25 @@
 ---
 title: parity namespace
 sidebar_label: parity
-sidebar_position: 9
+sidebar_position: 13
+description: "Reference for the parity JSON-RPC namespace in Nethermind 2.3.0: methods, parameters, request examples, and response formats."
 ---
 
 import Tabs from "@theme/Tabs";
 import TabItem from "@theme/TabItem";
 
+Request examples show parameter names as placeholders: replace each with its JSON value. See [JSON-RPC recipes](../rpc-recipes.md) for complete requests.
+
 ### parity_clearEngineSigner
+
+_Requires an authenticated connection: the Engine API port with `parity` added to `JsonRpc.EngineEnabledModules` and a [JWT](../engine-api.md#jwt), or IPC with `parity` enabled. An `AdditionalRpcUrls` entry listing both `engine` and `parity` also works with a JWT, unless it ends in `no-auth`; such an entry is skipped while `JsonRpc.EnginePort` is set and `JsonRpc.EngineHost` is not blank._
 
 <Tabs>
 <TabItem value="request" label="Request" default>
 
 ```bash
-curl localhost:8545 \
+curl localhost:8551 \
+  -H "Authorization: Bearer $JWT" \
   -X POST \
   -H "Content-Type: application/json" \
   --data '{
@@ -223,6 +229,8 @@ Returns a list of transactions currently in the queue. If address is provided, r
 
 1. `address`: _string_ (address)
 
+   Optional, defaults to `null`.
+
 
 </TabItem>
 <TabItem value="request" label="Request" default>
@@ -277,6 +285,8 @@ curl localhost:8545 \
 
 ### parity_setEngineSigner
 
+_Requires an authenticated connection: the Engine API port with `parity` added to `JsonRpc.EngineEnabledModules` and a [JWT](../engine-api.md#jwt), or IPC with `parity` enabled. An `AdditionalRpcUrls` entry listing both `engine` and `parity` also works with a JWT, unless it ends in `no-auth`; such an entry is skipped while `JsonRpc.EnginePort` is set and `JsonRpc.EngineHost` is not blank._
+
 <Tabs>
 <TabItem value="params" label="Parameters">
 
@@ -289,7 +299,8 @@ curl localhost:8545 \
 <TabItem value="request" label="Request" default>
 
 ```bash
-curl localhost:8545 \
+curl localhost:8551 \
+  -H "Authorization: Bearer $JWT" \
   -X POST \
   -H "Content-Type: application/json" \
   --data '{
@@ -318,6 +329,8 @@ curl localhost:8545 \
 
 ### parity_setEngineSignerSecret
 
+_Requires an authenticated connection: the Engine API port with `parity` added to `JsonRpc.EngineEnabledModules` and a [JWT](../engine-api.md#jwt), or IPC with `parity` enabled. An `AdditionalRpcUrls` entry listing both `engine` and `parity` also works with a JWT, unless it ends in `no-auth`; such an entry is skipped while `JsonRpc.EnginePort` is set and `JsonRpc.EngineHost` is not blank._
+
 <Tabs>
 <TabItem value="params" label="Parameters">
 
@@ -328,7 +341,8 @@ curl localhost:8545 \
 <TabItem value="request" label="Request" default>
 
 ```bash
-curl localhost:8545 \
+curl localhost:8551 \
+  -H "Authorization: Bearer $JWT" \
   -X POST \
   -H "Content-Type: application/json" \
   --data '{

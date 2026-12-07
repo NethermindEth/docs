@@ -2,10 +2,13 @@
 title: debug namespace
 sidebar_label: debug
 sidebar_position: 2
+description: "Reference for the debug JSON-RPC namespace in Nethermind 2.3.0: methods, parameters, request examples, and response formats."
 ---
 
 import Tabs from "@theme/Tabs";
 import TabItem from "@theme/TabItem";
+
+Request examples show parameter names as placeholders: replace each with its JSON value. See [JSON-RPC recipes](../rpc-recipes.md) for complete requests.
 
 ### debug_config
 
@@ -52,6 +55,8 @@ Deletes chain levels on all branches (Nethermind specific). Requires paused, dra
 1. `startNumber`: _string_ (hex integer)
 
 2. `force`: _boolean_
+
+   Optional, defaults to `false`.
 
 
 </TabItem>
@@ -139,6 +144,8 @@ Return list of invalid blocks. If an absolute local file path is given, writes t
 
 1. `file`: _string_
 
+   Optional, defaults to `null`.
+
 
 </TabItem>
 <TabItem value="request" label="Request" default>
@@ -210,6 +217,8 @@ Each `block` carries full transaction objects.
   - `generatedBlockAccessList`: optional _string_ (hex data)
   - `hash`: _string_ (hash)
   - `rlp`: _string_ (hex data)
+
+`result` is `null` when `file` is given and the list is written to it.
 
 </TabItem>
 </Tabs>
@@ -299,9 +308,54 @@ curl localhost:8545 \
 }
 ```
 
-`result`: _object_
+`result`: _string_ (the option's text, when a configuration file, environment variable, or command-line argument sets it), else the option's value in its own JSON type
 
 `result` may be `null` in a successful response.
+
+</TabItem>
+</Tabs>
+
+### debug_getFromDb
+
+:::caution Not implemented
+Nethermind declares this method but marks it as not implemented.
+:::
+
+<Tabs>
+<TabItem value="params" label="Parameters">
+
+1. `dbName`: _string_
+
+2. `key`: _string_ (hex data)
+
+
+</TabItem>
+<TabItem value="request" label="Request" default>
+
+```bash
+curl localhost:8545 \
+  -X POST \
+  -H "Content-Type: application/json" \
+  --data '{
+      "jsonrpc": "2.0",
+      "id": 0,
+      "method": "debug_getFromDb",
+      "params": [dbName, key]
+    }'
+```
+
+</TabItem>
+<TabItem value="response" label="Response">
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 0,
+  "result": result
+}
+```
+
+`result`: _string_ (hex data)
 
 </TabItem>
 </Tabs>
@@ -683,6 +737,8 @@ Replays a block and returns the world-state root after each transaction in execu
     - `txHash`: _string_ (hash)
     - `txIndex`: _string_ (hex integer)
 
+   Optional, defaults to `null`.
+
 
 </TabItem>
 <TabItem value="request" label="Request" default>
@@ -864,13 +920,86 @@ Retrieves geth like traces of the simulated blocks
           - `index`: _string_ (hex integer)
           - `validatorIndex`: _string_ (hex integer)
       - `calls`: array of _object_
+        - `accessList`: array of _object_
+          _(not in types `0x0` or `0x7e`)_
+          - `address`: _string_ (address)
+          - `storageKeys`: array of _string_ (32-byte hex data)
+        - `authorizationList`: array of _object_
+          _(type `0x4` only)_
+          - `address`: _string_ (address)
+          - `chainId`: _string_ (hex integer)
+          - `nonce`: _string_ (hex integer)
+          - `r`: _string_ (hex integer)
+          - `s`: _string_ (hex integer)
+          - `yParity`: _string_ (hex integer)
+        - `blobVersionedHashes`: array of _string_ (hex data)
+          _(types `0x3` and `0x6` only)_
+        - `blobs`: array of _string_ (hex data)
+          _(type `0x3` only)_
         - `blockHash`: _string_ (hash)
         - `blockNumber`: _string_ (hex integer)
         - `blockTimestamp`: _string_ (hex integer)
+        - `chainId`: _string_ (hex integer)
+          _(not in type `0x7e`)_
+        - `commitments`: array of _string_ (hex data)
+          _(type `0x3` only)_
+        - `data`: _string_ (hex data)
+          _(not in type `0x7e`; input only, never written)_
+        - `depositReceiptVersion`: _string_ (hex integer)
+          _(type `0x7e` only)_
+        - `frames`: array of _object_
+          _(type `0x6` only)_
+          - `data`: _string_ (hex data)
+          - `executionGas`: _string_ (hex integer)
+          - `flags`: _integer_
+          - `mode`: _integer_
+          - `stateGas`: _string_ (hex integer)
+          - `target`: _string_ (address)
+          - `value`: _string_ (hex integer)
+        - `from`: _string_ (address)
         - `gas`: _string_ (hex integer)
+        - `gasPrice`: _string_ (hex integer)
+          _(not in type `0x7e`)_
         - `hash`: _string_ (hash)
+        - `input`: _string_ (hex data)
+        - `isSystemTx`: _boolean_
+          _(type `0x7e` only)_
+        - `maxFee`: _string_ (hex integer)
+          _(type `0x6` only)_
+        - `maxFeePerBlobGas`: _string_ (hex integer)
+          _(types `0x3` and `0x6` only)_
+        - `maxFeePerGas`: _string_ (hex integer)
+          _(not in types `0x0`, `0x1`, or `0x7e`)_
+        - `maxPriorityFeePerGas`: _string_ (hex integer)
+          _(not in types `0x0`, `0x1`, or `0x7e`)_
+        - `mint`: _string_ (hex integer)
+          _(type `0x7e` only)_
+        - `nonce`: _string_ (hex integer)
+        - `nonceKeys`: array of _string_ (hex integer)
+          _(type `0x6` only)_
+        - `proofs`: array of _string_ (hex data)
+          _(type `0x3` only)_
+        - `r`: _string_ (hex integer)
+          _(not in type `0x7e`)_
+        - `s`: _string_ (hex integer)
+          _(not in type `0x7e`)_
+        - `signatures`: array of _object_
+          _(type `0x6` only)_
+          - `msg`: _string_ (hex data)
+          - `scheme`: _integer_
+          - `signature`: _string_ (hex data)
+          - `signer`: _string_ (address)
+        - `sourceHash`: _string_ (hash)
+          _(type `0x7e` only)_
+        - `to`: _string_ (address)
         - `transactionIndex`: _string_ (hex integer)
         - `type`: _string_ (transaction type)
+          _(one of `0x0` (Legacy), `0x1` (AccessList), `0x2` (EIP1559), `0x3` (Blob), `0x4` (SetCode), `0x6` (Frame), and `0x7e` (Deposit, OP Stack networks only). On input, a `type` above `0x4` that is one of these selects it. A lower, unknown or absent `type` is ignored, and the non-null fields present select it: `accessList` selects `0x1`; `maxFeePerGas` and `maxPriorityFeePerGas` select `0x2`; `blobVersionedHashes`, `blobs`, and `maxFeePerBlobGas` select `0x3`; `authorizationList` selects `0x4`; `frames` selects `0x6`. When they select several types, the highest applies. Each of these fields present must be a field of the applied type. Without any of them, `gasPrice` selects `0x0`, else `0x2` applies. For a repeated key, the selection uses the first non-null `type` and every non-null occurrence of these fields and `gasPrice`, even when a later duplicate is `null`, though the last value is the one read)_
+        - `v`: _string_ (hex integer)
+          _(not in type `0x7e`)_
+        - `value`: _string_ (hex integer)
+        - `yParity`: _string_ (hex integer)
+          _(not in types `0x0` or `0x7e`)_
       - `stateOverrides`: map of _object_
         - `balance`: _string_ (hex integer)
         - `code`: _string_ (hex data)
@@ -884,6 +1013,8 @@ Retrieves geth like traces of the simulated blocks
     - `validation`: _boolean_
 
 2. `blockParameter`: _string_ (block number or hash or either of `earliest`, `finalized`, `latest`, `pending`, or `safe`), _object_ (EIP-1898 `{blockHash, requireCanonical}` or `{blockNumber}`), or _integer_ (block number, if `JsonRpc.StrictHexFormat` is `false`)
+
+   Optional, defaults to `null`.
 
 3. `options`: _object_
     - `blockOverrides`: _object_
@@ -919,6 +1050,8 @@ Retrieves geth like traces of the simulated blocks
     - `tracerConfig`: _object_
     - `txHash`: _string_ (hash)
     - `txIndex`: _string_ (hex integer)
+
+   Optional, defaults to `null`.
 
 
 </TabItem>
@@ -1008,6 +1141,8 @@ curl localhost:8545 \
 
 This method is similar to the `debug_standardTraceBlockToFile` method, but can be used to obtain information about a block that has been rejected as invalid.
 
+Tracing a block with many transactions can outlast the request timeout, `JsonRpc.Timeout` (default `20000`) in milliseconds, and fail with `-32016`; raise it for such blocks.
+
 <Tabs>
 <TabItem value="params" label="Parameters">
 
@@ -1047,6 +1182,8 @@ This method is similar to the `debug_standardTraceBlockToFile` method, but can b
     - `tracerConfig`: _object_
     - `txHash`: _string_ (hash)
     - `txIndex`: _string_ (hex integer)
+
+   Optional, defaults to `null`.
 
 
 </TabItem>
@@ -1084,6 +1221,8 @@ curl localhost:8545 \
 
 Writes to a file the full stack trace of all invoked opcodes of the transaction specified (or all transactions if not specified) that was included in the block specified. The parent of the block must be present or it will fail.
 
+Tracing a block with many transactions can outlast the request timeout, `JsonRpc.Timeout` (default `20000`) in milliseconds, and fail with `-32016`; raise it for such blocks.
+
 <Tabs>
 <TabItem value="params" label="Parameters">
 
@@ -1123,6 +1262,8 @@ Writes to a file the full stack trace of all invoked opcodes of the transaction 
     - `tracerConfig`: _object_
     - `txHash`: _string_ (hash)
     - `txIndex`: _string_ (hex integer)
+
+   Optional, defaults to `null`.
 
 
 </TabItem>
@@ -1253,6 +1394,8 @@ Similar to debug_traceBlockByHash, but replays a block that has been rejected as
     - `txHash`: _string_ (hash)
     - `txIndex`: _string_ (hex integer)
 
+   Optional, defaults to `null`.
+
 
 </TabItem>
 <TabItem value="request" label="Request" default>
@@ -1345,6 +1488,8 @@ Returns the full stack trace of all invoked opcodes of all transactions that wer
     - `tracerConfig`: _object_
     - `txHash`: _string_ (hash)
     - `txIndex`: _string_ (hex integer)
+
+   Optional, defaults to `null`.
 
 
 </TabItem>
@@ -1439,6 +1584,8 @@ Similar to debug_traceBlock, this method accepts a block hash and replays the bl
     - `txHash`: _string_ (hash)
     - `txIndex`: _string_ (hex integer)
 
+   Optional, defaults to `null`.
+
 
 </TabItem>
 <TabItem value="request" label="Request" default>
@@ -1532,6 +1679,8 @@ Similar to debug_traceBlock, this method accepts a block number as well as "late
     - `txHash`: _string_ (hash)
     - `txIndex`: _string_ (hex integer)
 
+   Optional, defaults to `null`.
+
 
 </TabItem>
 <TabItem value="request" label="Request" default>
@@ -1583,21 +1732,96 @@ curl localhost:8545 \
 
 ### debug_traceCall
 
-This method lets you run an eth_call within the context of the given block execution using the final state of parent block as the base. The block can be specified either by hash or by number. It takes the same input object as a eth_call. It returns the same output as debug_traceTransaction. A non-null `input` takes precedence over `data`. Blob versioned hashes are decoded as byte arrays; invalid lengths are rejected during Blob transaction conversion, not JSON decoding. For duplicate fields, the last value is used.
+This method lets you run an eth_call within the context of the given block execution using the final state of parent block as the base. The block can be specified either by hash or by number. It takes the same input object as a eth_call. It returns the same output as debug_traceTransaction. A non-null `input` takes precedence over `data`. Blob versioned hashes are decoded as byte arrays; invalid lengths are rejected during Blob transaction conversion, not JSON decoding. For duplicate fields, the last value is used, except for transaction type selection: it uses the first non-null `type` and every non-null occurrence of the fields that select a type, even when a later duplicate is `null` (see the `type` field).
 
 <Tabs>
 <TabItem value="params" label="Parameters">
 
 1. `call`: _object_
+    - `accessList`: array of _object_
+      _(not in types `0x0` or `0x7e`)_
+      - `address`: _string_ (address)
+      - `storageKeys`: array of _string_ (32-byte hex data)
+    - `authorizationList`: array of _object_
+      _(type `0x4` only)_
+      - `address`: _string_ (address)
+      - `chainId`: _string_ (hex integer)
+      - `nonce`: _string_ (hex integer)
+      - `r`: _string_ (hex integer)
+      - `s`: _string_ (hex integer)
+      - `yParity`: _string_ (hex integer)
+    - `blobVersionedHashes`: array of _string_ (hex data)
+      _(types `0x3` and `0x6` only)_
+    - `blobs`: array of _string_ (hex data)
+      _(type `0x3` only)_
     - `blockHash`: _string_ (hash)
     - `blockNumber`: _string_ (hex integer)
     - `blockTimestamp`: _string_ (hex integer)
+    - `chainId`: _string_ (hex integer)
+      _(not in type `0x7e`)_
+    - `commitments`: array of _string_ (hex data)
+      _(type `0x3` only)_
+    - `data`: _string_ (hex data)
+      _(not in type `0x7e`; input only, never written)_
+    - `depositReceiptVersion`: _string_ (hex integer)
+      _(type `0x7e` only)_
+    - `frames`: array of _object_
+      _(type `0x6` only)_
+      - `data`: _string_ (hex data)
+      - `executionGas`: _string_ (hex integer)
+      - `flags`: _integer_
+      - `mode`: _integer_
+      - `stateGas`: _string_ (hex integer)
+      - `target`: _string_ (address)
+      - `value`: _string_ (hex integer)
+    - `from`: _string_ (address)
     - `gas`: _string_ (hex integer)
+    - `gasPrice`: _string_ (hex integer)
+      _(not in type `0x7e`)_
     - `hash`: _string_ (hash)
+    - `input`: _string_ (hex data)
+    - `isSystemTx`: _boolean_
+      _(type `0x7e` only)_
+    - `maxFee`: _string_ (hex integer)
+      _(type `0x6` only)_
+    - `maxFeePerBlobGas`: _string_ (hex integer)
+      _(types `0x3` and `0x6` only)_
+    - `maxFeePerGas`: _string_ (hex integer)
+      _(not in types `0x0`, `0x1`, or `0x7e`)_
+    - `maxPriorityFeePerGas`: _string_ (hex integer)
+      _(not in types `0x0`, `0x1`, or `0x7e`)_
+    - `mint`: _string_ (hex integer)
+      _(type `0x7e` only)_
+    - `nonce`: _string_ (hex integer)
+    - `nonceKeys`: array of _string_ (hex integer)
+      _(type `0x6` only)_
+    - `proofs`: array of _string_ (hex data)
+      _(type `0x3` only)_
+    - `r`: _string_ (hex integer)
+      _(not in type `0x7e`)_
+    - `s`: _string_ (hex integer)
+      _(not in type `0x7e`)_
+    - `signatures`: array of _object_
+      _(type `0x6` only)_
+      - `msg`: _string_ (hex data)
+      - `scheme`: _integer_
+      - `signature`: _string_ (hex data)
+      - `signer`: _string_ (address)
+    - `sourceHash`: _string_ (hash)
+      _(type `0x7e` only)_
+    - `to`: _string_ (address)
     - `transactionIndex`: _string_ (hex integer)
     - `type`: _string_ (transaction type)
+      _(one of `0x0` (Legacy), `0x1` (AccessList), `0x2` (EIP1559), `0x3` (Blob), `0x4` (SetCode), `0x6` (Frame), and `0x7e` (Deposit, OP Stack networks only). On input, a `type` above `0x4` that is one of these selects it. A lower, unknown or absent `type` is ignored, and the non-null fields present select it: `accessList` selects `0x1`; `maxFeePerGas` and `maxPriorityFeePerGas` select `0x2`; `blobVersionedHashes`, `blobs`, and `maxFeePerBlobGas` select `0x3`; `authorizationList` selects `0x4`; `frames` selects `0x6`. When they select several types, the highest applies. Each of these fields present must be a field of the applied type. Without any of them, `gasPrice` selects `0x0`, else `0x2` applies. For a repeated key, the selection uses the first non-null `type` and every non-null occurrence of these fields and `gasPrice`, even when a later duplicate is `null`, though the last value is the one read)_
+    - `v`: _string_ (hex integer)
+      _(not in type `0x7e`)_
+    - `value`: _string_ (hex integer)
+    - `yParity`: _string_ (hex integer)
+      _(not in types `0x0` or `0x7e`)_
 
 2. `blockParameter`: _string_ (block number or hash or either of `earliest`, `finalized`, `latest`, `pending`, or `safe`), _object_ (EIP-1898 `{blockHash, requireCanonical}` or `{blockNumber}`), or _integer_ (block number, if `JsonRpc.StrictHexFormat` is `false`)
+
+   Optional, defaults to `null`.
 
 3. `options`: _object_
     - `blockOverrides`: _object_
@@ -1633,6 +1857,8 @@ This method lets you run an eth_call within the context of the given block execu
     - `tracerConfig`: _object_
     - `txHash`: _string_ (hash)
     - `txIndex`: _string_ (hex integer)
+
+   Optional, defaults to `null`.
 
 
 </TabItem>
@@ -1711,15 +1937,90 @@ Executes a list of bundles of transactions without creating transactions on the 
     - `state`: map of _string_ (hash)
     - `stateDiff`: map of _string_ (hash)
   - `transactions`: array of _object_
+    - `accessList`: array of _object_
+      _(not in types `0x0` or `0x7e`)_
+      - `address`: _string_ (address)
+      - `storageKeys`: array of _string_ (32-byte hex data)
+    - `authorizationList`: array of _object_
+      _(type `0x4` only)_
+      - `address`: _string_ (address)
+      - `chainId`: _string_ (hex integer)
+      - `nonce`: _string_ (hex integer)
+      - `r`: _string_ (hex integer)
+      - `s`: _string_ (hex integer)
+      - `yParity`: _string_ (hex integer)
+    - `blobVersionedHashes`: array of _string_ (hex data)
+      _(types `0x3` and `0x6` only)_
+    - `blobs`: array of _string_ (hex data)
+      _(type `0x3` only)_
     - `blockHash`: _string_ (hash)
     - `blockNumber`: _string_ (hex integer)
     - `blockTimestamp`: _string_ (hex integer)
+    - `chainId`: _string_ (hex integer)
+      _(not in type `0x7e`)_
+    - `commitments`: array of _string_ (hex data)
+      _(type `0x3` only)_
+    - `data`: _string_ (hex data)
+      _(not in type `0x7e`; input only, never written)_
+    - `depositReceiptVersion`: _string_ (hex integer)
+      _(type `0x7e` only)_
+    - `frames`: array of _object_
+      _(type `0x6` only)_
+      - `data`: _string_ (hex data)
+      - `executionGas`: _string_ (hex integer)
+      - `flags`: _integer_
+      - `mode`: _integer_
+      - `stateGas`: _string_ (hex integer)
+      - `target`: _string_ (address)
+      - `value`: _string_ (hex integer)
+    - `from`: _string_ (address)
     - `gas`: _string_ (hex integer)
+    - `gasPrice`: _string_ (hex integer)
+      _(not in type `0x7e`)_
     - `hash`: _string_ (hash)
+    - `input`: _string_ (hex data)
+    - `isSystemTx`: _boolean_
+      _(type `0x7e` only)_
+    - `maxFee`: _string_ (hex integer)
+      _(type `0x6` only)_
+    - `maxFeePerBlobGas`: _string_ (hex integer)
+      _(types `0x3` and `0x6` only)_
+    - `maxFeePerGas`: _string_ (hex integer)
+      _(not in types `0x0`, `0x1`, or `0x7e`)_
+    - `maxPriorityFeePerGas`: _string_ (hex integer)
+      _(not in types `0x0`, `0x1`, or `0x7e`)_
+    - `mint`: _string_ (hex integer)
+      _(type `0x7e` only)_
+    - `nonce`: _string_ (hex integer)
+    - `nonceKeys`: array of _string_ (hex integer)
+      _(type `0x6` only)_
+    - `proofs`: array of _string_ (hex data)
+      _(type `0x3` only)_
+    - `r`: _string_ (hex integer)
+      _(not in type `0x7e`)_
+    - `s`: _string_ (hex integer)
+      _(not in type `0x7e`)_
+    - `signatures`: array of _object_
+      _(type `0x6` only)_
+      - `msg`: _string_ (hex data)
+      - `scheme`: _integer_
+      - `signature`: _string_ (hex data)
+      - `signer`: _string_ (address)
+    - `sourceHash`: _string_ (hash)
+      _(type `0x7e` only)_
+    - `to`: _string_ (address)
     - `transactionIndex`: _string_ (hex integer)
     - `type`: _string_ (transaction type)
+      _(one of `0x0` (Legacy), `0x1` (AccessList), `0x2` (EIP1559), `0x3` (Blob), `0x4` (SetCode), `0x6` (Frame), and `0x7e` (Deposit, OP Stack networks only). On input, a `type` above `0x4` that is one of these selects it. A lower, unknown or absent `type` is ignored, and the non-null fields present select it: `accessList` selects `0x1`; `maxFeePerGas` and `maxPriorityFeePerGas` select `0x2`; `blobVersionedHashes`, `blobs`, and `maxFeePerBlobGas` select `0x3`; `authorizationList` selects `0x4`; `frames` selects `0x6`. When they select several types, the highest applies. Each of these fields present must be a field of the applied type. Without any of them, `gasPrice` selects `0x0`, else `0x2` applies. For a repeated key, the selection uses the first non-null `type` and every non-null occurrence of these fields and `gasPrice`, even when a later duplicate is `null`, though the last value is the one read)_
+    - `v`: _string_ (hex integer)
+      _(not in type `0x7e`)_
+    - `value`: _string_ (hex integer)
+    - `yParity`: _string_ (hex integer)
+      _(not in types `0x0` or `0x7e`)_
 
 2. `blockParameter`: _string_ (block number or hash or either of `earliest`, `finalized`, `latest`, `pending`, or `safe`), _object_ (EIP-1898 `{blockHash, requireCanonical}` or `{blockNumber}`), or _integer_ (block number, if `JsonRpc.StrictHexFormat` is `false`)
+
+   Optional, defaults to `null`.
 
 3. `options`: _object_
     - `blockOverrides`: _object_
@@ -1755,6 +2056,8 @@ Executes a list of bundles of transactions without creating transactions on the 
     - `tracerConfig`: _object_
     - `txHash`: _string_ (hash)
     - `txIndex`: _string_ (hex integer)
+
+   Optional, defaults to `null`.
 
 
 </TabItem>
@@ -1846,6 +2149,8 @@ This method will attempt to run the transaction in the exact same manner as it w
     - `tracerConfig`: _object_
     - `txHash`: _string_ (hash)
     - `txIndex`: _string_ (hex integer)
+
+   Optional, defaults to `null`.
 
 
 </TabItem>
@@ -1940,6 +2245,8 @@ Returns the full stack trace of the transaction at the given index of the block 
     - `txHash`: _string_ (hash)
     - `txIndex`: _string_ (hex integer)
 
+   Optional, defaults to `null`.
+
 
 </TabItem>
 <TabItem value="request" label="Request" default>
@@ -2033,6 +2340,8 @@ Returns the full stack trace of the transaction at the given index of the block 
     - `txHash`: _string_ (hash)
     - `txIndex`: _string_ (hex integer)
 
+   Optional, defaults to `null`.
+
 
 </TabItem>
 <TabItem value="request" label="Request" default>
@@ -2124,6 +2433,8 @@ curl localhost:8545 \
     - `txHash`: _string_ (hash)
     - `txIndex`: _string_ (hex integer)
 
+   Optional, defaults to `null`.
+
 
 </TabItem>
 <TabItem value="request" label="Request" default>
@@ -2214,6 +2525,8 @@ curl localhost:8545 \
     - `tracerConfig`: _object_
     - `txHash`: _string_ (hash)
     - `txIndex`: _string_ (hex integer)
+
+   Optional, defaults to `null`.
 
 
 </TabItem>

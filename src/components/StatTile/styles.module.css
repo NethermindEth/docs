@@ -1,0 +1,73 @@
+.tile {
+  min-width: 0;
+  height: 100%;
+}
+
+.tile > figure {
+  height: 100%;
+  margin: 0;
+}
+
+.compact {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: var(--ifm-global-radius);
+  background: var(--ifm-background-surface-color);
+  color: var(--ifm-font-color-base);
+}
+
+.label {
+  font-weight: 700;
+}
+
+.value {
+  margin: 0.5rem 0 0;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.unit {
+  font-size: 1.25rem;
+}
+
+.statistic {
+  margin-bottom: 0.5rem;
+}
+
+.boundary {
+  margin-bottom: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.25rem 0.75rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.details dt {
+  font-weight: 700;
+}
+
+.details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin: auto 0 0;
+  font-size: 0.875rem;
+}
+
+.links > span {
+  margin-top: 0;
+}

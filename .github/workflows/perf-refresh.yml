@@ -1,0 +1,61 @@
+name: Refresh public performance data
+
+on:
+  schedule:
+    - cron: '23 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: performance-data-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Refresh Nethermind public measurements
+        run: node scripts/perf-refresh.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Validate performance data and archives
+        run: node scripts/validate-perf-data.mjs
+      # The pull request below is opened with GITHUB_TOKEN, which does not
+      # start build.yml, so the checks that page rendering depends on run here.
+      - name: Install dependencies
+        run: npm ci
+      - name: Check claims
+        run: npm run claims-lint
+      - name: Build
+        run: npm run build
+      - name: Propose data update
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: automation/performance-data
+          delete-branch: true
+          add-paths: |
+            static/data/performance/results.json
+            static/data/performance/sources/*.json
+            docs/performance/*.mdx
+            versioned_docs/*/performance/*.mdx
+          commit-message: 'docs: refresh public Nethermind performance measurements'
+          title: 'docs: refresh public Nethermind performance measurements'
+          body: |
+            Refreshes Nethermind-only measurements from public ethPandaOps and syncoor APIs.
+
+            Includes content-addressed source extracts and validates the results schema and archive paths.
+            Review measurement windows, exact reported versions, hardware and completion counts before merging.
+            Engine results measure response time, not durable-chain throughput. No rankings are generated.
