@@ -13,28 +13,6 @@ Nethermind can be installed in several ways:
 - [As a Docker container](#docker-container)
 - [By building from source code](../developers/building-from-source.md)
 
-## Prerequisites
-
-:::info
-Does not apply to Docker distributions.
-:::
-
-Before installing Nethermind, your specific platform might need the following prerequisites.
-
-<Tabs groupId="os">
-<TabItem value="linux" label="Linux">None</TabItem>
-<TabItem value="windows" label="Windows">
-
-Although the modern versions of Windows are bundled with a recent version of [Microsoft Visual C++ Redistributable](https://aka.ms/vcredist), in some cases, it may need an update:
-
-```powershell
-winget install --id Microsoft.VCRedist.2015+.x64
-```
-
-</TabItem>
-<TabItem value="macos" label="macOS">None</TabItem>
-</Tabs>
-
 ## Package managers
 
 Package managers are the easiest and fastest way of installing Nethermind.
@@ -96,6 +74,29 @@ For further instructions, see [Running a node](running-node/running-node.md).
 Standalone downloads give users more flexibility by allowing them to install a specific version of Nethermind, choose the installation location, and prevent automatic updates.
 
 Standalone downloads are available on [GitHub Releases](https://github.com/NethermindEth/nethermind/releases) as ZIP archives for x86-64 and AArch64 (ARM64) CPU architectures for Linux, Windows, and macOS.
+
+:::info
+
+Although the modern versions of Windows are bundled with a recent version of [Microsoft Visual C++ Redistributable](https://aka.ms/vcredist), in some cases, it may need an update:
+
+<Tabs groupId="arch">
+<TabItem value="x64" label="x64">
+
+```powershell
+winget install --id Microsoft.VCRedist.2015+.x64 -e
+```
+
+</TabItem>
+<TabItem value="arm64" label="ARM64">
+
+```powershell
+winget install --id Microsoft.VCRedist.2015+.arm64 -e
+```
+
+</TabItem>
+</Tabs>
+
+:::
 
 ### Signatures
 
