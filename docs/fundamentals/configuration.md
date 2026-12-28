@@ -79,8 +79,18 @@ The configuration options are case-sensitive and can be defined only once unless
 
 - #### `--data-dir <path>` \{#data-dir\}
 
-  The path to the Nethermind data directory. Defaults to Nethermind's current directory.\
+  The path to the Nethermind data directory. Defaults to the `nethermind` directory in the per-user data directory of the OS:
+
+  - Linux: `$XDG_DATA_HOME/nethermind`, or `~/.local/share/nethermind` if `XDG_DATA_HOME` is not set
+  - macOS: `~/Library/Application Support/nethermind`
+  - Windows: `%LOCALAPPDATA%\nethermind`
+
+  If the Nethermind installation directory already holds a database or keystore, as with versions that defaulted to it, that directory is used instead. The data directory in use is logged on startup.\
   Deprecates `--datadir` `-dd`.
+
+  :::tip
+  The per-user data directory is usually on the system disk. To keep the database on another disk, or when Nethermind is installed with a package manager, specify the data directory explicitly.
+  :::
 
   :::warning
   The absolute paths set by [`Init.BaseDbPath`](#init-basedbpath), [`Init.LogDirectory`](#init-logdirectory), or [`KeyStore.KeyStoreDirectory`](#keystore-keystoredirectory) options in a configuration file are not overridden by `--data-dir`.
@@ -88,7 +98,7 @@ The configuration options are case-sensitive and can be defined only once unless
 
 - #### `--db-dir <path>` \{#db-dir\}
 
-  The path to the Nethermind database directory. Defaults to `db`.\
+  The parent directory for the database. The configured database path, for instance, `nethermind_db/mainnet`, is created under it unless that path is absolute. Takes precedence over [`--data-dir`](#data-dir) for the database.\
   Deprecates `--baseDbPath` `-d`.
 
 - #### `--force-resync` \{#force-resync\}
