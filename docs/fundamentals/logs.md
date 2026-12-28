@@ -47,7 +47,7 @@ The Nethermind processing logs are a comprehensive resource for understanding Et
 
 ## Configuring logs
 
-Alongside console logging, Nethermind also logs into a `.log` file named after the respective network configuration and located in the `logs` directory by default. The file name and location can be configured with the [`Init.LogFileName`](./configuration.md#init-logfilename) and [`Init.LogDirectory`](./configuration.md#init-logdirectory) configuration options respectively.
+Alongside console logging, Nethermind also logs into a `.log` file named after the respective network configuration and located in the `logs` directory of the [data directory](./configuration.md#data-dir) by default. The file name and location can be configured with the [`Init.LogFileName`](./configuration.md#init-logfilename) and [`Init.LogDirectory`](./configuration.md#init-logdirectory) configuration options respectively.
 
 ### Log levels
 
